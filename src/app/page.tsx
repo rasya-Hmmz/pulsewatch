@@ -33,31 +33,30 @@ export default async function HomePage() {
             <span>Automated HTTP &amp; SSL Monitoring · Public Status Pages</span>
           </div>
 
-          <h1 className="text-4xl font-semibold tracking-tight text-ink sm:text-5xl sm:leading-[1.12]">
+          <h1 className="text-3xl font-semibold tracking-tight text-ink sm:text-5xl sm:leading-[1.12]">
             Know the moment your
-            <br />
-            endpoints slow down or go dark.
+            <br className="hidden sm:inline" /> endpoints slow down or go dark.
           </h1>
 
-          <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-ink-2 sm:text-base">
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-ink-2 sm:mt-5 sm:text-base">
             PulseWatch probes your websites and APIs on schedule, inspects HTTPS certificates,
             logs incidents automatically, and publishes a live spatial status page.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-7 flex flex-col items-stretch justify-center gap-2.5 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             {user ? (
               <Link
                 href="/dashboard"
-                className="ios-btn-primary inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-medium"
+                className="ios-btn-primary inline-flex items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm font-medium"
               >
                 Open Dashboard
               </Link>
             ) : (
-              <DemoLoginButton label="Try Instant Demo" />
+              <DemoLoginButton label="Try Instant Demo" className="w-full sm:w-auto" />
             )}
             <Link
               href="/status/demo"
-              className="glass-pill inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium"
+              className="glass-pill inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium"
             >
               View Public Status Page
             </Link>

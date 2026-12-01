@@ -82,8 +82,8 @@ export function AlertSettingsModal({ onClose }: AlertSettingsModalProps) {
   }
 
   return (
-    <div className="backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-md">
-      <div className="glass-panel-strong modal-enter w-full max-w-lg rounded-[28px] p-6">
+    <div className="backdrop-enter fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-3 backdrop-blur-md sm:p-4">
+      <div className="glass-panel-strong modal-enter max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[24px] p-5 sm:rounded-[28px] sm:p-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <span className="glass-pill flex h-9 w-9 items-center justify-center rounded-xl">

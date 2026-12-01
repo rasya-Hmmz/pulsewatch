@@ -219,10 +219,10 @@ export function MonitorDetailClient({ initialData }: MonitorDetailClientProps) {
           )}
         </GlassPanel>
 
-        <GlassPanel className="rounded-2xl p-5">
+        <GlassPanel className="rounded-2xl p-4 sm:p-5">
           <h2 className="text-sm font-semibold text-ink">Recent Probes</h2>
-          <div className="mt-3 max-h-80 overflow-y-auto">
-            <table className="w-full text-left text-xs">
+          <div className="mt-3 max-h-80 overflow-x-auto overflow-y-auto">
+            <table className="w-full min-w-[320px] text-left text-xs">
               <thead className="border-b border-glass-div text-[11px] font-medium text-ink-3">
                 <tr>
                   <th className="pb-2">Status</th>

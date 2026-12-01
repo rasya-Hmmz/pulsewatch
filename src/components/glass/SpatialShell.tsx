@@ -28,10 +28,10 @@ export function SpatialShell({ user, children }: SpatialShellProps) {
   const backLabel = isMonitorDetail ? 'Back to Dashboard' : 'Home';
 
   return (
-    <div className="min-h-screen px-3 py-5 sm:px-6 sm:py-8">
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-4 lg:flex-row lg:items-start lg:gap-5">
+    <div className="min-h-screen px-3 py-4 sm:px-6 sm:py-6 lg:py-8">
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-3.5 sm:gap-4 lg:flex-row lg:items-start lg:gap-5">
         {/* VisionOS Floating Left Vertical Icon Rail */}
-        <aside className="glass-nav flex items-center justify-between gap-2 rounded-full px-3 py-2 lg:sticky lg:top-8 lg:flex-col lg:px-2 lg:py-3">
+        <aside className="glass-nav flex items-center justify-between gap-2 rounded-full px-2.5 py-2 lg:sticky lg:top-8 lg:flex-col lg:px-2 lg:py-3">
           <div className="flex items-center gap-1.5 lg:flex-col">
             <Link
               href="/dashboard"
@@ -87,13 +87,13 @@ export function SpatialShell({ user, children }: SpatialShellProps) {
         </aside>
 
         {/* Main Floating VisionOS Frosted Glass Window */}
-        <div className="spatial-window spatial-enter min-w-0 flex-1 rounded-[32px] p-5 sm:p-7">
+        <div className="spatial-window spatial-enter min-w-0 flex-1 rounded-[26px] p-4 sm:rounded-[32px] sm:p-6 lg:p-7">
           {/* Window Top Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-glass-div pb-4">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-glass-div pb-4">
+            <div className="flex min-w-0 items-center gap-3">
               <Link
                 href={backHref}
-                className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium"
+                className="glass-pill inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 <span>{backLabel}</span>
@@ -101,8 +101,8 @@ export function SpatialShell({ user, children }: SpatialShellProps) {
 
               <div className="hidden h-4 w-px bg-white/15 sm:block" />
 
-              <div className="hidden sm:block">
-                <p className="text-xs font-semibold text-ink">{user.name}</p>
+              <div className="hidden min-w-0 sm:block">
+                <p className="truncate text-xs font-semibold text-ink">{user.name}</p>
                 <p className="text-[11px] text-ink-3">
                   {isMonitorDetail ? 'Monitor Telemetry' : 'Workspace Overview'}
                 </p>
@@ -113,10 +113,10 @@ export function SpatialShell({ user, children }: SpatialShellProps) {
               <Link
                 href={`/status/${user.statusSlug}`}
                 target="_blank"
-                className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
+                className="glass-pill inline-flex max-w-[160px] items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium sm:max-w-none sm:px-3.5"
               >
-                <span>/status/{user.statusSlug}</span>
-                <ExternalLink className="h-3 w-3 opacity-70" />
+                <span className="truncate">/status/{user.statusSlug}</span>
+                <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
               </Link>
             </div>
           </div>

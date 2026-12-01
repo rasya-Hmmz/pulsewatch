@@ -26,7 +26,7 @@ export function UptimeStrip({ checks, slots = 30, heightClass = 'h-7' }: UptimeS
 
   return (
     <div className="relative">
-      <div className={`flex items-center gap-[3px] ${heightClass}`}>
+      <div className={`flex items-center gap-[2px] sm:gap-[3px] ${heightClass}`}>
         {padded.map((check, idx) => {
           const colorClass = !check
             ? 'bg-[var(--strip-empty)]'

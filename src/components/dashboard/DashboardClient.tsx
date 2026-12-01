@@ -114,9 +114,11 @@ export function DashboardClient({
       {isDemo && <DemoBanner onReset={refreshData} />}
 
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col justify-between gap-3.5 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink">Endpoint Monitors</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+            Endpoint Monitors
+          </h1>
           <p className="mt-0.5 text-xs text-ink-3">
             Real-time HTTP uptime, SSL expiry, and automatic incident telemetry.
           </p>
@@ -145,7 +147,8 @@ export function DashboardClient({
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5 opacity-75" />
-                Copy Status Link
+                <span className="hidden sm:inline">Copy Status Link</span>
+                <span className="sm:hidden">Copy Link</span>
               </>
             )}
           </button>
@@ -156,7 +159,7 @@ export function DashboardClient({
               setEditing(null);
               setModalOpen(true);
             }}
-            className="ios-btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium"
+            className="ios-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium sm:flex-initial"
           >
             <Plus className="h-4 w-4" />
             Add Monitor
@@ -165,25 +168,25 @@ export function DashboardClient({
       </div>
 
       {/* Nested VisionOS KPI Row */}
-      <div className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-5">
-        <GlassPanel className="spatial-enter stagger-1 glass-hover-lift rounded-2xl p-4">
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-6 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-5">
+        <GlassPanel className="spatial-enter stagger-1 glass-hover-lift rounded-2xl p-3.5 sm:p-4">
           <p className="text-[11px] font-medium text-ink-3">Total Monitors</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-ink">
+          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-ink sm:mt-1.5 sm:text-2xl">
             {summary.total}
           </p>
         </GlassPanel>
 
-        <GlassPanel className="spatial-enter stagger-2 glass-hover-lift rounded-2xl p-4">
+        <GlassPanel className="spatial-enter stagger-2 glass-hover-lift rounded-2xl p-3.5 sm:p-4">
           <p className="text-[11px] font-medium text-ink-3">Operational</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-emerald-400">
+          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-emerald-400 sm:mt-1.5 sm:text-2xl">
             {summary.up}
           </p>
         </GlassPanel>
 
-        <GlassPanel className="spatial-enter stagger-3 glass-hover-lift rounded-2xl p-4">
+        <GlassPanel className="spatial-enter stagger-3 glass-hover-lift rounded-2xl p-3.5 sm:p-4">
           <p className="text-[11px] font-medium text-ink-3">Down</p>
           <p
-            className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums ${
+            className={`mt-1 font-mono text-xl font-semibold tabular-nums sm:mt-1.5 sm:text-2xl ${
               summary.down > 0 ? 'text-rose-400' : 'text-ink'
             }`}
           >
@@ -191,24 +194,24 @@ export function DashboardClient({
           </p>
         </GlassPanel>
 
-        <GlassPanel className="spatial-enter stagger-4 glass-hover-lift rounded-2xl p-4">
+        <GlassPanel className="spatial-enter stagger-4 glass-hover-lift rounded-2xl p-3.5 sm:p-4">
           <p className="text-[11px] font-medium text-ink-3">Avg Response</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-ink">
+          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-ink sm:mt-1.5 sm:text-2xl">
             {summary.avgLatencyMs !== null ? `${summary.avgLatencyMs}ms` : '—'}
           </p>
         </GlassPanel>
 
-        <GlassPanel className="spatial-enter stagger-5 glass-hover-lift col-span-2 rounded-2xl p-4 lg:col-span-1">
+        <GlassPanel className="spatial-enter stagger-5 glass-hover-lift col-span-2 rounded-2xl p-3.5 sm:col-span-2 sm:p-4 lg:col-span-1">
           <p className="text-[11px] font-medium text-ink-3">Overall Uptime</p>
-          <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-ink">
+          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-ink sm:mt-1.5 sm:text-2xl">
             {summary.overallUptime.toFixed(2)}%
           </p>
         </GlassPanel>
       </div>
 
       {/* Filter Bar */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-        <div className="relative w-full sm:max-w-xs">
+      <div className="mt-5 flex flex-col gap-3 sm:mt-6 md:flex-row md:items-center md:justify-between">
+        <div className="relative w-full md:max-w-xs">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-3" />
           <input
             type="text"
@@ -219,13 +222,13 @@ export function DashboardClient({
           />
         </div>
 
-        <div className="glass-pill inline-flex items-center gap-1 rounded-full p-1">
+        <div className="glass-pill flex w-full items-center gap-1 overflow-x-auto rounded-full p-1 md:w-auto">
           {(['ALL', 'UP', 'DEGRADED', 'DOWN', 'PAUSED'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setStatusFilter(tab)}
-              className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-medium transition sm:py-1 ${
                 statusFilter === tab
                   ? 'ios-btn-primary'
                   : 'text-ink-2 hover:text-ink'
@@ -295,8 +298,8 @@ export function DashboardClient({
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3 lg:justify-end">
-                <div className="text-right font-mono text-xs tabular-nums">
+              <div className="flex items-center justify-between gap-3 border-t border-glass-div pt-3 lg:justify-end lg:border-t-0 lg:pt-0">
+                <div className="text-left font-mono text-xs tabular-nums lg:text-right">
                   <div className="font-semibold text-ink">{m.uptimePercentage.toFixed(1)}%</div>
                   <div className="text-[11px] text-ink-3">
                     {m.lastLatencyMs !== null ? `${m.lastLatencyMs}ms` : '—'}
@@ -309,7 +312,7 @@ export function DashboardClient({
                     title="Check now"
                     onClick={() => handleCheckNow(m.id)}
                     disabled={checkingId === m.id}
-                    className="glass-pill flex h-8 w-8 items-center justify-center rounded-full disabled:opacity-50"
+                    className="glass-pill flex h-9 w-9 items-center justify-center rounded-full disabled:opacity-50 sm:h-8 sm:w-8"
                   >
                     <RefreshCw
                       className={`h-3.5 w-3.5 ${checkingId === m.id ? 'animate-spin' : ''}`}
@@ -319,7 +322,7 @@ export function DashboardClient({
                     type="button"
                     title={m.isPaused ? 'Resume' : 'Pause'}
                     onClick={() => handleTogglePause(m)}
-                    className="glass-pill flex h-8 w-8 items-center justify-center rounded-full"
+                    className="glass-pill flex h-9 w-9 items-center justify-center rounded-full sm:h-8 sm:w-8"
                   >
                     {m.isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
                   </button>
@@ -330,7 +333,7 @@ export function DashboardClient({
                       setEditing(m);
                       setModalOpen(true);
                     }}
-                    className="glass-pill flex h-8 w-8 items-center justify-center rounded-full"
+                    className="glass-pill flex h-9 w-9 items-center justify-center rounded-full sm:h-8 sm:w-8"
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
@@ -338,14 +341,14 @@ export function DashboardClient({
                     type="button"
                     title="Delete"
                     onClick={() => handleDelete(m)}
-                    className="glass-pill flex h-8 w-8 items-center justify-center rounded-full hover:text-rose-400"
+                    className="glass-pill flex h-9 w-9 items-center justify-center rounded-full hover:text-rose-400 sm:h-8 sm:w-8"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                   <Link
                     href={`/monitors/${m.id}`}
                     title="View details"
-                    className="glass-pill flex h-8 w-8 items-center justify-center rounded-full"
+                    className="glass-pill flex h-9 w-9 items-center justify-center rounded-full sm:h-8 sm:w-8"
                   >
                     <ChevronRight className="h-4 w-4" />
                   </Link>
