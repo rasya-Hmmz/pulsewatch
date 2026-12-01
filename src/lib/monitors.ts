@@ -58,17 +58,20 @@ function mapMonitor(row: RawMonitorRow): Monitor {
     userId: row.user_id,
     name: row.name,
     url: row.url,
-    expectedStatus: row.expected_status,
-    intervalSeconds: row.interval_seconds,
-    timeoutMs: row.timeout_ms,
-    degradedMs: row.degraded_ms,
-    isPaused: row.is_paused === 1,
-    isPublic: row.is_public === 1,
+    expectedStatus: Number(row.expected_status),
+    intervalSeconds: Number(row.interval_seconds),
+    timeoutMs: Number(row.timeout_ms),
+    degradedMs: Number(row.degraded_ms),
+    isPaused: Number(row.is_paused) === 1,
+    isPublic: Number(row.is_public) === 1,
     lastStatus: row.last_status as MonitorStatus,
-    lastLatencyMs: row.last_latency_ms,
+    lastLatencyMs: row.last_latency_ms !== null ? Number(row.last_latency_ms) : null,
     lastCheckedAt: row.last_checked_at,
     sslExpiresAt: row.ssl_expires_at ?? null,
-    sslDaysRemaining: row.ssl_days_remaining ?? null,
+    sslDaysRemaining:
+      row.ssl_days_remaining !== null && row.ssl_days_remaining !== undefined
+        ? Number(row.ssl_days_remaining)
+        : null,
     sslIssuer: row.ssl_issuer ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -80,8 +83,8 @@ function mapCheck(row: RawCheckRow): CheckResult {
     id: row.id,
     monitorId: row.monitor_id,
     status: row.status as CheckResult['status'],
-    statusCode: row.status_code,
-    latencyMs: row.latency_ms,
+    statusCode: row.status_code !== null ? Number(row.status_code) : null,
+    latencyMs: Number(row.latency_ms),
     errorMessage: row.error_message,
     checkedAt: row.checked_at,
   };
@@ -95,7 +98,7 @@ function mapIncident(row: RawIncidentRow): Incident {
     startedAt: row.started_at,
     resolvedAt: row.resolved_at,
     cause: row.cause,
-    durationSeconds: row.duration_seconds,
+    durationSeconds: row.duration_seconds !== null ? Number(row.duration_seconds) : null,
   };
 }
 
@@ -123,33 +126,38 @@ export const updateMonitorSchema = z.object({
 export type CreateMonitorInput = z.input<typeof createMonitorSchema>;
 export type UpdateMonitorInput = z.input<typeof updateMonitorSchema>;
 
-function enrichMonitors(rows: RawMonitorRow[]): MonitorWithChecks[] {
-  const db = getDb();
-  const checksStmt = db.prepare(
-    'SELECT * FROM check_results WHERE monitor_id = ? ORDER BY checked_at DESC LIMIT 30'
-  );
-  const openIncidentStmt = db.prepare(
-    'SELECT * FROM incidents WHERE monitor_id = ? AND resolved_at IS NULL ORDER BY started_at DESC LIMIT 1'
-  );
+async function enrichMonitors(rows: RawMonitorRow[]): Promise<MonitorWithChecks[]> {
+  const db = await getDb();
 
-  return rows.map((row) => {
-    const monitor = mapMonitor(row);
-    const recentDesc = (checksStmt.all(monitor.id) as unknown as RawCheckRow[]).map(mapCheck);
-    const recentChecks = [...recentDesc].reverse();
-    const healthyCount = recentChecks.filter((c) => c.status !== 'DOWN').length;
-    const uptimePercentage =
-      recentChecks.length === 0
-        ? 100
-        : Number(((healthyCount / recentChecks.length) * 100).toFixed(2));
-    const openIncRow = openIncidentStmt.get(monitor.id) as RawIncidentRow | undefined;
+  return Promise.all(
+    rows.map(async (row) => {
+      const monitor = mapMonitor(row);
+      const [recentDescRaw, openIncRow] = await Promise.all([
+        db.all<RawCheckRow>(
+          'SELECT * FROM check_results WHERE monitor_id = ? ORDER BY checked_at DESC LIMIT 30',
+          [monitor.id]
+        ),
+        db.get<RawIncidentRow>(
+          'SELECT * FROM incidents WHERE monitor_id = ? AND resolved_at IS NULL ORDER BY started_at DESC LIMIT 1',
+          [monitor.id]
+        ),
+      ]);
 
-    return {
-      ...monitor,
-      recentChecks,
-      uptimePercentage,
-      openIncident: openIncRow ? mapIncident(openIncRow) : null,
-    };
-  });
+      const recentChecks = recentDescRaw.map(mapCheck).reverse();
+      const healthyCount = recentChecks.filter((c) => c.status !== 'DOWN').length;
+      const uptimePercentage =
+        recentChecks.length === 0
+          ? 100
+          : Number(((healthyCount / recentChecks.length) * 100).toFixed(2));
+
+      return {
+        ...monitor,
+        recentChecks,
+        uptimePercentage,
+        openIncident: openIncRow ? mapIncident(openIncRow) : null,
+      };
+    })
+  );
 }
 
 function buildSummary(monitors: MonitorWithChecks[]): DashboardSummary {
@@ -175,19 +183,23 @@ function buildSummary(monitors: MonitorWithChecks[]): DashboardSummary {
   return { total, up, degraded, down, paused, avgLatencyMs, overallUptime };
 }
 
-export function listMonitorsWithHistory(userId: string): {
+export async function listMonitorsWithHistory(userId: string): Promise<{
   monitors: MonitorWithChecks[];
   summary: DashboardSummary;
-} {
-  const db = getDb();
-  const rows = db
-    .prepare('SELECT * FROM monitors WHERE user_id = ? ORDER BY created_at ASC')
-    .all(userId) as unknown as RawMonitorRow[];
-  const monitors = enrichMonitors(rows);
+}> {
+  const db = await getDb();
+  const rows = await db.all<RawMonitorRow>(
+    'SELECT * FROM monitors WHERE user_id = ? ORDER BY created_at ASC',
+    [userId]
+  );
+  const monitors = await enrichMonitors(rows);
   return { monitors, summary: buildSummary(monitors) };
 }
 
-export function getMonitorDetail(userId: string, monitorId: string): {
+export async function getMonitorDetail(
+  userId: string,
+  monitorId: string
+): Promise<{
   monitor: MonitorWithChecks;
   checks: CheckResult[];
   incidents: Incident[];
@@ -197,25 +209,28 @@ export function getMonitorDetail(userId: string, monitorId: string): {
     maxLatencyMs: number | null;
     totalChecks: number;
   };
-} | null {
-  const db = getDb();
-  const row = db
-    .prepare('SELECT * FROM monitors WHERE id = ? AND user_id = ?')
-    .get(monitorId, userId) as RawMonitorRow | undefined;
+} | null> {
+  const db = await getDb();
+  const row = await db.get<RawMonitorRow>(
+    'SELECT * FROM monitors WHERE id = ? AND user_id = ?',
+    [monitorId, userId]
+  );
   if (!row) return null;
 
-  const [enriched] = enrichMonitors([row]);
-  const checksDesc = (
-    db
-      .prepare('SELECT * FROM check_results WHERE monitor_id = ? ORDER BY checked_at DESC LIMIT 100')
-      .all(monitorId) as unknown as RawCheckRow[]
-  ).map(mapCheck);
+  const [[enriched], checksDescRaw, incidentsRaw] = await Promise.all([
+    enrichMonitors([row]),
+    db.all<RawCheckRow>(
+      'SELECT * FROM check_results WHERE monitor_id = ? ORDER BY checked_at DESC LIMIT 100',
+      [monitorId]
+    ),
+    db.all<RawIncidentRow>(
+      'SELECT * FROM incidents WHERE monitor_id = ? ORDER BY started_at DESC LIMIT 30',
+      [monitorId]
+    ),
+  ]);
 
-  const incidents = (
-    db
-      .prepare('SELECT * FROM incidents WHERE monitor_id = ? ORDER BY started_at DESC LIMIT 30')
-      .all(monitorId) as unknown as RawIncidentRow[]
-  ).map(mapIncident);
+  const checksDesc = checksDescRaw.map(mapCheck);
+  const incidents = incidentsRaw.map(mapIncident);
 
   const latencies = checksDesc.map((c) => c.latencyMs);
   const avgLatencyMs =
@@ -238,10 +253,10 @@ export function getMonitorDetail(userId: string, monitorId: string): {
   };
 }
 
-export function createMonitor(
+export async function createMonitor(
   userId: string,
   input: CreateMonitorInput
-): { ok: true; monitor: Monitor } | { ok: false; error: string } {
+): Promise<{ ok: true; monitor: Monitor } | { ok: false; error: string }> {
   const parsed = createMonitorSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message || 'Invalid monitor input' };
@@ -252,48 +267,51 @@ export function createMonitor(
     return { ok: false, error: urlCheck.error };
   }
 
-  const db = getDb();
-  const countRow = db
-    .prepare('SELECT COUNT(*) as c FROM monitors WHERE user_id = ?')
-    .get(userId) as { c: number };
-  if (countRow.c >= 50) {
+  const db = await getDb();
+  const countRow = await db.get<{ c: number }>(
+    'SELECT COUNT(*) as c FROM monitors WHERE user_id = ?',
+    [userId]
+  );
+  if (Number(countRow?.c ?? 0) >= 50) {
     return { ok: false, error: 'Maximum limit of 50 monitors per workspace reached' };
   }
 
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
-  db.prepare(
+  await db.run(
     `INSERT INTO monitors (
       id, user_id, name, url, expected_status, interval_seconds, timeout_ms, degraded_ms,
       is_paused, is_public, last_status, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'PENDING', ?, ?)`
-  ).run(
-    id,
-    userId,
-    parsed.data.name,
-    urlCheck.url.toString(),
-    parsed.data.expectedStatus,
-    parsed.data.intervalSeconds,
-    parsed.data.timeoutMs,
-    parsed.data.degradedMs,
-    parsed.data.isPublic ? 1 : 0,
-    now,
-    now
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, 'PENDING', ?, ?)`,
+    [
+      id,
+      userId,
+      parsed.data.name,
+      urlCheck.url.toString(),
+      parsed.data.expectedStatus,
+      parsed.data.intervalSeconds,
+      parsed.data.timeoutMs,
+      parsed.data.degradedMs,
+      parsed.data.isPublic ? 1 : 0,
+      now,
+      now,
+    ]
   );
 
-  const row = db.prepare('SELECT * FROM monitors WHERE id = ?').get(id) as unknown as RawMonitorRow;
-  return { ok: true, monitor: mapMonitor(row) };
+  const row = await db.get<RawMonitorRow>('SELECT * FROM monitors WHERE id = ?', [id]);
+  return { ok: true, monitor: mapMonitor(row!) };
 }
 
-export function updateMonitor(
+export async function updateMonitor(
   userId: string,
   monitorId: string,
   input: UpdateMonitorInput
-): { ok: true; monitor: Monitor } | { ok: false; error: string; notFound?: boolean } {
-  const db = getDb();
-  const existing = db
-    .prepare('SELECT * FROM monitors WHERE id = ? AND user_id = ?')
-    .get(monitorId, userId) as RawMonitorRow | undefined;
+): Promise<{ ok: true; monitor: Monitor } | { ok: false; error: string; notFound?: boolean }> {
+  const db = await getDb();
+  const existing = await db.get<RawMonitorRow>(
+    'SELECT * FROM monitors WHERE id = ? AND user_id = ?',
+    [monitorId, userId]
+  );
 
   if (!existing) {
     return { ok: false, error: 'Monitor not found', notFound: true };
@@ -314,73 +332,77 @@ export function updateMonitor(
   }
 
   const now = new Date().toISOString();
-  db.prepare(
+  await db.run(
     `UPDATE monitors
      SET name = ?, url = ?, expected_status = ?, interval_seconds = ?, timeout_ms = ?,
          degraded_ms = ?, is_paused = ?, is_public = ?, updated_at = ?
-     WHERE id = ? AND user_id = ?`
-  ).run(
-    parsed.data.name ?? existing.name,
-    nextUrl,
-    parsed.data.expectedStatus ?? existing.expected_status,
-    parsed.data.intervalSeconds ?? existing.interval_seconds,
-    parsed.data.timeoutMs ?? existing.timeout_ms,
-    parsed.data.degradedMs ?? existing.degraded_ms,
-    parsed.data.isPaused !== undefined ? (parsed.data.isPaused ? 1 : 0) : existing.is_paused,
-    parsed.data.isPublic !== undefined ? (parsed.data.isPublic ? 1 : 0) : existing.is_public,
-    now,
-    monitorId,
-    userId
+     WHERE id = ? AND user_id = ?`,
+    [
+      parsed.data.name ?? existing.name,
+      nextUrl,
+      parsed.data.expectedStatus ?? Number(existing.expected_status),
+      parsed.data.intervalSeconds ?? Number(existing.interval_seconds),
+      parsed.data.timeoutMs ?? Number(existing.timeout_ms),
+      parsed.data.degradedMs ?? Number(existing.degraded_ms),
+      parsed.data.isPaused !== undefined ? (parsed.data.isPaused ? 1 : 0) : Number(existing.is_paused),
+      parsed.data.isPublic !== undefined ? (parsed.data.isPublic ? 1 : 0) : Number(existing.is_public),
+      now,
+      monitorId,
+      userId,
+    ]
   );
 
-  const updated = db
-    .prepare('SELECT * FROM monitors WHERE id = ? AND user_id = ?')
-    .get(monitorId, userId) as unknown as RawMonitorRow;
-  return { ok: true, monitor: mapMonitor(updated) };
+  const updated = await db.get<RawMonitorRow>(
+    'SELECT * FROM monitors WHERE id = ? AND user_id = ?',
+    [monitorId, userId]
+  );
+  return { ok: true, monitor: mapMonitor(updated!) };
 }
 
-export function deleteMonitor(userId: string, monitorId: string): boolean {
-  const db = getDb();
-  const result = db
-    .prepare('DELETE FROM monitors WHERE id = ? AND user_id = ?')
-    .run(monitorId, userId);
-  return Number(result.changes) > 0;
+export async function deleteMonitor(userId: string, monitorId: string): Promise<boolean> {
+  const db = await getDb();
+  const result = await db.run('DELETE FROM monitors WHERE id = ? AND user_id = ?', [
+    monitorId,
+    userId,
+  ]);
+  return result.changes > 0;
 }
 
-export function getPublicStatusBySlug(slug: string): {
+export async function getPublicStatusBySlug(slug: string): Promise<{
   workspaceName: string;
   slug: string;
   overallState: 'OPERATIONAL' | 'DEGRADED' | 'OUTAGE';
   summary: DashboardSummary;
   monitors: MonitorWithChecks[];
   incidents: Incident[];
-} | null {
-  const db = getDb();
-  const user = db
-    .prepare('SELECT id, name, status_slug FROM users WHERE status_slug = ?')
-    .get(slug) as { id: string; name: string; status_slug: string } | undefined;
+} | null> {
+  const db = await getDb();
+  const user = await db.get<{ id: string; name: string; status_slug: string }>(
+    'SELECT id, name, status_slug FROM users WHERE status_slug = ?',
+    [slug]
+  );
 
   if (!user) return null;
 
-  const rows = db
-    .prepare('SELECT * FROM monitors WHERE user_id = ? AND is_public = 1 ORDER BY created_at ASC')
-    .all(user.id) as unknown as RawMonitorRow[];
+  const [rows, incidentsRaw] = await Promise.all([
+    db.all<RawMonitorRow>(
+      'SELECT * FROM monitors WHERE user_id = ? AND is_public = 1 ORDER BY created_at ASC',
+      [user.id]
+    ),
+    db.all<RawIncidentRow>(
+      `SELECT i.*, m.name as monitor_name
+       FROM incidents i
+       JOIN monitors m ON m.id = i.monitor_id
+       WHERE m.user_id = ? AND m.is_public = 1
+       ORDER BY i.started_at DESC
+       LIMIT 15`,
+      [user.id]
+    ),
+  ]);
 
-  const monitors = enrichMonitors(rows);
+  const monitors = await enrichMonitors(rows);
   const summary = buildSummary(monitors);
-
-  const incidents = (
-    db
-      .prepare(
-        `SELECT i.*, m.name as monitor_name
-         FROM incidents i
-         JOIN monitors m ON m.id = i.monitor_id
-         WHERE m.user_id = ? AND m.is_public = 1
-         ORDER BY i.started_at DESC
-         LIMIT 15`
-      )
-      .all(user.id) as unknown as RawIncidentRow[]
-  ).map(mapIncident);
+  const incidents = incidentsRaw.map(mapIncident);
 
   const overallState: 'OPERATIONAL' | 'DEGRADED' | 'OUTAGE' =
     summary.down > 0 ? 'OUTAGE' : summary.degraded > 0 ? 'DEGRADED' : 'OPERATIONAL';

@@ -11,6 +11,6 @@ export async function POST() {
     return NextResponse.json({ error: 'Only available in demo workspace' }, { status: 403 });
   }
 
-  const result = resetDemoWorkspace();
+  const result = await resetDemoWorkspace();
   return NextResponse.json({ ok: true, ...result });
 }

@@ -16,9 +16,9 @@ export default async function PublicStatusPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  ensureSeeded();
+  await ensureSeeded();
   const { slug } = await params;
-  const data = getPublicStatusBySlug(slug);
+  const data = await getPublicStatusBySlug(slug);
   if (!data) {
     notFound();
   }

@@ -23,7 +23,7 @@ export async function POST(
     );
   }
   const { id } = await context.params;
-  const existing = getMonitorDetail(user.id, id);
+  const existing = await getMonitorDetail(user.id, id);
   if (!existing) {
     return NextResponse.json({ error: 'Monitor not found' }, { status: 404 });
   }

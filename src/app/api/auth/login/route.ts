@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    ensureSeeded();
+    await ensureSeeded();
     const body = await request.json();
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
@@ -33,28 +33,25 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
+    const db = await getDb();
     const email = parsed.data.email.toLowerCase();
-    const user = db
-      .prepare(
-        'SELECT id, email, password_hash, name, status_slug, created_at FROM users WHERE email = ?'
-      )
-      .get(email) as
-      | {
-          id: string;
-          email: string;
-          password_hash: string;
-          name: string;
-          status_slug: string;
-          created_at: string;
-        }
-      | undefined;
+    const user = await db.get<{
+      id: string;
+      email: string;
+      password_hash: string;
+      name: string;
+      status_slug: string;
+      created_at: string;
+    }>(
+      'SELECT id, email, password_hash, name, status_slug, created_at FROM users WHERE email = ?',
+      [email]
+    );
 
     if (!user || !verifyPassword(parsed.data.password, user.password_hash)) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
-    const session = createSession(user.id);
+    const session = await createSession(user.id);
     const response = NextResponse.json({
       user: {
         id: user.id,

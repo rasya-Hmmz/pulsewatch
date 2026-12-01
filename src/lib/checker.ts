@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getDb } from './db';
+import { getDb, type SqlValue } from './db';
 import { resolveAndValidateMonitorUrl, validateMonitorUrl } from './ssrf';
 import { checkSslCertificate, type SslInfo } from './ssl';
 import { sendWebhookAlert } from './alerts';
@@ -85,14 +85,13 @@ export async function runMonitorCheck(
   const sslChecker =
     options.sslChecker ?? (isCustomFetch ? async () => null : (u) => checkSslCertificate(u));
 
-  const db = getDb();
-  const monitor = db
-    .prepare(
-      `SELECT id, user_id, name, url, expected_status, interval_seconds, timeout_ms, degraded_ms,
-              is_paused, last_checked_at
-       FROM monitors WHERE id = ?`
-    )
-    .get(monitorId) as MonitorRow | undefined;
+  const db = await getDb();
+  const monitor = await db.get<MonitorRow>(
+    `SELECT id, user_id, name, url, expected_status, interval_seconds, timeout_ms, degraded_ms,
+            is_paused, last_checked_at
+     FROM monitors WHERE id = ?`,
+    [monitorId]
+  );
 
   if (!monitor) {
     throw new Error('Monitor not found');
@@ -142,21 +141,19 @@ export async function runMonitorCheck(
     }
   }
 
-  const { checkResult, incidentTransition } = recordCheckAndUpdateIncidents(
+  const { checkResult, incidentTransition } = await recordCheckAndUpdateIncidents(
     monitorId,
     { status, statusCode, latencyMs, errorMessage },
     sslInfo
   );
 
-  // Dispatch webhook alert on incident open/resolve if workspace enabled webhooks
   if (incidentTransition) {
-    const owner = db
-      .prepare('SELECT webhook_url, webhook_enabled FROM users WHERE id = ?')
-      .get(monitor.user_id) as
-      | { webhook_url: string | null; webhook_enabled: number }
-      | undefined;
+    const owner = await db.get<{ webhook_url: string | null; webhook_enabled: number }>(
+      'SELECT webhook_url, webhook_enabled FROM users WHERE id = ?',
+      [monitor.user_id]
+    );
 
-    if (owner && owner.webhook_enabled === 1 && owner.webhook_url) {
+    if (owner && Number(owner.webhook_enabled) === 1 && owner.webhook_url) {
       try {
         await sendWebhookAlert(
           owner.webhook_url,
@@ -181,7 +178,7 @@ export async function runMonitorCheck(
   return checkResult;
 }
 
-function recordCheckAndUpdateIncidents(
+async function recordCheckAndUpdateIncidents(
   monitorId: string,
   outcome: {
     status: 'UP' | 'DEGRADED' | 'DOWN';
@@ -190,15 +187,15 @@ function recordCheckAndUpdateIncidents(
     errorMessage: string | null;
   },
   sslInfo: SslInfo | null
-): {
+): Promise<{
   checkResult: CheckResult;
   incidentTransition: {
     type: 'opened' | 'resolved';
     reason: string;
     durationSeconds?: number;
   } | null;
-} {
-  const db = getDb();
+}> {
+  const db = await getDb();
   const id = crypto.randomUUID();
   const checkedAt = new Date().toISOString();
   let incidentTransition: {
@@ -207,28 +204,34 @@ function recordCheckAndUpdateIncidents(
     durationSeconds?: number;
   } | null = null;
 
-  db.exec('BEGIN');
-  try {
-    db.prepare(
-      `INSERT INTO check_results (id, monitor_id, status, status_code, latency_ms, error_message, checked_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      id,
-      monitorId,
-      outcome.status,
-      outcome.statusCode,
-      outcome.latencyMs,
-      outcome.errorMessage,
-      checkedAt
-    );
+  const openIncident = await db.get<{ id: string; started_at: string }>(
+    'SELECT id, started_at FROM incidents WHERE monitor_id = ? AND resolved_at IS NULL',
+    [monitorId]
+  );
 
-    if (sslInfo) {
-      db.prepare(
-        `UPDATE monitors
-         SET last_status = ?, last_latency_ms = ?, last_checked_at = ?,
-             ssl_expires_at = ?, ssl_days_remaining = ?, ssl_issuer = ?, updated_at = ?
-         WHERE id = ?`
-      ).run(
+  const statements: Array<{ sql: string; args: SqlValue[] }> = [
+    {
+      sql: `INSERT INTO check_results (id, monitor_id, status, status_code, latency_ms, error_message, checked_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      args: [
+        id,
+        monitorId,
+        outcome.status,
+        outcome.statusCode,
+        outcome.latencyMs,
+        outcome.errorMessage,
+        checkedAt,
+      ],
+    },
+  ];
+
+  if (sslInfo) {
+    statements.push({
+      sql: `UPDATE monitors
+            SET last_status = ?, last_latency_ms = ?, last_checked_at = ?,
+                ssl_expires_at = ?, ssl_days_remaining = ?, ssl_issuer = ?, updated_at = ?
+            WHERE id = ?`,
+      args: [
         outcome.status,
         outcome.latencyMs,
         checkedAt,
@@ -236,63 +239,59 @@ function recordCheckAndUpdateIncidents(
         sslInfo.daysRemaining,
         sslInfo.issuer,
         checkedAt,
-        monitorId
-      );
-    } else {
-      db.prepare(
-        `UPDATE monitors
-         SET last_status = ?, last_latency_ms = ?, last_checked_at = ?, updated_at = ?
-         WHERE id = ?`
-      ).run(outcome.status, outcome.latencyMs, checkedAt, checkedAt, monitorId);
-    }
-
-    const openIncident = db
-      .prepare('SELECT id, started_at FROM incidents WHERE monitor_id = ? AND resolved_at IS NULL')
-      .get(monitorId) as { id: string; started_at: string } | undefined;
-
-    if (outcome.status === 'DOWN') {
-      if (!openIncident) {
-        const cause = outcome.errorMessage || 'Endpoint unreachable';
-        db.prepare(
-          'INSERT INTO incidents (id, monitor_id, started_at, resolved_at, cause, duration_seconds) VALUES (?, ?, ?, NULL, ?, NULL)'
-        ).run(crypto.randomUUID(), monitorId, checkedAt, cause);
-        incidentTransition = { type: 'opened', reason: cause };
-      }
-    } else if (outcome.status === 'UP' && openIncident) {
-      const durationSeconds = Math.max(
-        0,
-        Math.round(
-          (new Date(checkedAt).getTime() - new Date(openIncident.started_at).getTime()) / 1000
-        )
-      );
-      db.prepare('UPDATE incidents SET resolved_at = ?, duration_seconds = ? WHERE id = ?').run(
-        checkedAt,
-        durationSeconds,
-        openIncident.id
-      );
-      incidentTransition = {
-        type: 'resolved',
-        reason: `Recovered with HTTP ${outcome.statusCode ?? 200} (${outcome.latencyMs}ms)`,
-        durationSeconds,
-      };
-    }
-
-    db.prepare(
-      `DELETE FROM check_results
-       WHERE monitor_id = ?
-         AND id NOT IN (
-           SELECT id FROM check_results
-           WHERE monitor_id = ?
-           ORDER BY checked_at DESC
-           LIMIT ?
-         )`
-    ).run(monitorId, monitorId, MAX_CHECKS_PER_MONITOR);
-
-    db.exec('COMMIT');
-  } catch (error) {
-    db.exec('ROLLBACK');
-    throw error;
+        monitorId,
+      ],
+    });
+  } else {
+    statements.push({
+      sql: `UPDATE monitors
+            SET last_status = ?, last_latency_ms = ?, last_checked_at = ?, updated_at = ?
+            WHERE id = ?`,
+      args: [outcome.status, outcome.latencyMs, checkedAt, checkedAt, monitorId],
+    });
   }
+
+  if (outcome.status === 'DOWN') {
+    if (!openIncident) {
+      const cause = outcome.errorMessage || 'Endpoint unreachable';
+      statements.push({
+        sql: `INSERT INTO incidents (id, monitor_id, started_at, resolved_at, cause, duration_seconds)
+              VALUES (?, ?, ?, NULL, ?, NULL)`,
+        args: [crypto.randomUUID(), monitorId, checkedAt, cause],
+      });
+      incidentTransition = { type: 'opened', reason: cause };
+    }
+  } else if (outcome.status === 'UP' && openIncident) {
+    const durationSeconds = Math.max(
+      0,
+      Math.round(
+        (new Date(checkedAt).getTime() - new Date(openIncident.started_at).getTime()) / 1000
+      )
+    );
+    statements.push({
+      sql: 'UPDATE incidents SET resolved_at = ?, duration_seconds = ? WHERE id = ?',
+      args: [checkedAt, durationSeconds, openIncident.id],
+    });
+    incidentTransition = {
+      type: 'resolved',
+      reason: `Recovered with HTTP ${outcome.statusCode ?? 200} (${outcome.latencyMs}ms)`,
+      durationSeconds,
+    };
+  }
+
+  statements.push({
+    sql: `DELETE FROM check_results
+          WHERE monitor_id = ?
+            AND id NOT IN (
+              SELECT id FROM check_results
+              WHERE monitor_id = ?
+              ORDER BY checked_at DESC
+              LIMIT ?
+            )`,
+    args: [monitorId, monitorId, MAX_CHECKS_PER_MONITOR],
+  });
+
+  await db.batch(statements);
 
   return {
     checkResult: {
@@ -311,16 +310,18 @@ function recordCheckAndUpdateIncidents(
 export async function runDueChecks(
   fetchImpl: typeof fetch = fetch
 ): Promise<{ checked: number }> {
-  const db = getDb();
-  const activeMonitors = db
-    .prepare('SELECT id, interval_seconds, last_checked_at FROM monitors WHERE is_paused = 0')
-    .all() as Array<{ id: string; interval_seconds: number; last_checked_at: string | null }>;
+  const db = await getDb();
+  const activeMonitors = await db.all<{
+    id: string;
+    interval_seconds: number;
+    last_checked_at: string | null;
+  }>('SELECT id, interval_seconds, last_checked_at FROM monitors WHERE is_paused = 0');
 
   const nowMs = Date.now();
   const due = activeMonitors.filter((m) => {
     if (!m.last_checked_at) return true;
     const elapsedMs = nowMs - new Date(m.last_checked_at).getTime();
-    return elapsedMs >= m.interval_seconds * 1000;
+    return elapsedMs >= Number(m.interval_seconds) * 1000;
   });
 
   await Promise.allSettled(due.map((m) => runMonitorCheck(m.id, fetchImpl)));

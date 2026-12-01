@@ -6,7 +6,6 @@ import { ensureSeeded } from '@/lib/seed';
 function hasValidCronSecret(request: Request): boolean {
   const configured = process.env.CRON_SECRET;
   if (!configured) {
-    // Fail closed in production if CRON_SECRET is not set
     return process.env.NODE_ENV !== 'production';
   }
   const authHeader = request.headers.get('authorization') || '';
@@ -17,11 +16,20 @@ function hasValidCronSecret(request: Request): boolean {
   return crypto.timingSafeEqual(a, b);
 }
 
-export async function POST(request: Request) {
+async function handleCron(request: Request) {
   if (!hasValidCronSecret(request)) {
     return NextResponse.json({ error: 'Unauthorized cron trigger' }, { status: 401 });
   }
-  ensureSeeded();
+  await ensureSeeded();
   const result = await runDueChecks();
   return NextResponse.json({ ok: true, ...result });
+}
+
+// Vercel Cron invokes GET; external triggers may invoke POST
+export async function GET(request: Request) {
+  return handleCron(request);
+}
+
+export async function POST(request: Request) {
+  return handleCron(request);
 }

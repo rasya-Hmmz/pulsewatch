@@ -6,9 +6,9 @@ export async function GET(
   _request: Request,
   context: { params: Promise<{ slug: string }> }
 ) {
-  ensureSeeded();
+  await ensureSeeded();
   const { slug } = await context.params;
-  const data = getPublicStatusBySlug(slug);
+  const data = await getPublicStatusBySlug(slug);
   if (!data) {
     return NextResponse.json({ error: 'Status page not found' }, { status: 404 });
   }

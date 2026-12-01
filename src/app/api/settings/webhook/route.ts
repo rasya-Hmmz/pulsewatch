@@ -14,14 +14,15 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  const db = getDb();
-  const row = db
-    .prepare('SELECT webhook_url, webhook_enabled FROM users WHERE id = ?')
-    .get(user.id) as { webhook_url: string | null; webhook_enabled: number } | undefined;
+  const db = await getDb();
+  const row = await db.get<{ webhook_url: string | null; webhook_enabled: number }>(
+    'SELECT webhook_url, webhook_enabled FROM users WHERE id = ?',
+    [user.id]
+  );
 
   return NextResponse.json({
     webhookUrl: row?.webhook_url ?? '',
-    webhookEnabled: row?.webhook_enabled === 1,
+    webhookEnabled: Number(row?.webhook_enabled ?? 0) === 1,
   });
 }
 
@@ -54,12 +55,12 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const db = getDb();
-    db.prepare('UPDATE users SET webhook_url = ?, webhook_enabled = ? WHERE id = ?').run(
+    const db = await getDb();
+    await db.run('UPDATE users SET webhook_url = ?, webhook_enabled = ? WHERE id = ?', [
       urlStr || null,
       parsed.data.webhookEnabled ? 1 : 0,
-      user.id
-    );
+      user.id,
+    ]);
 
     return NextResponse.json({
       webhookUrl: urlStr,

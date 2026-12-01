@@ -5,19 +5,21 @@ import { DEMO_EMAIL, ensureSeeded } from '@/lib/seed';
 
 export async function POST() {
   try {
-    ensureSeeded();
-    const db = getDb();
-    const user = db
-      .prepare('SELECT id, email, name, status_slug, created_at FROM users WHERE email = ?')
-      .get(DEMO_EMAIL) as {
+    await ensureSeeded();
+    const db = await getDb();
+    const user = await db.get<{
       id: string;
       email: string;
       name: string;
       status_slug: string;
       created_at: string;
-    };
+    }>('SELECT id, email, name, status_slug, created_at FROM users WHERE email = ?', [DEMO_EMAIL]);
 
-    const session = createSession(user.id);
+    if (!user) {
+      return NextResponse.json({ error: 'Demo workspace unavailable' }, { status: 500 });
+    }
+
+    const session = await createSession(user.id);
     const response = NextResponse.json({
       user: {
         id: user.id,

@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    ensureSeeded();
+    await ensureSeeded();
     const body = await request.json();
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
@@ -40,22 +40,26 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
+    const db = await getDb();
     const email = parsed.data.email.toLowerCase();
-    const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+    const existing = await db.get('SELECT id FROM users WHERE email = ?', [email]);
     if (existing) {
-      return NextResponse.json({ error: 'An account with this email already exists' }, { status: 409 });
+      return NextResponse.json(
+        { error: 'An account with this email already exists' },
+        { status: 409 }
+      );
     }
 
     const userId = crypto.randomUUID();
-    const statusSlug = generateUniqueSlug(parsed.data.name);
+    const statusSlug = await generateUniqueSlug(parsed.data.name);
     const createdAt = new Date().toISOString();
 
-    db.prepare(
-      'INSERT INTO users (id, email, password_hash, name, status_slug, created_at) VALUES (?, ?, ?, ?, ?, ?)'
-    ).run(userId, email, hashPassword(parsed.data.password), parsed.data.name, statusSlug, createdAt);
+    await db.run(
+      'INSERT INTO users (id, email, password_hash, name, status_slug, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [userId, email, hashPassword(parsed.data.password), parsed.data.name, statusSlug, createdAt]
+    );
 
-    const session = createSession(userId);
+    const session = await createSession(userId);
     const response = NextResponse.json(
       {
         user: {

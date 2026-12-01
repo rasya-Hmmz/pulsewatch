@@ -8,13 +8,13 @@ import { DashboardClient } from '@/components/dashboard/DashboardClient';
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
-  ensureSeeded();
+  await ensureSeeded();
   const user = await getCurrentUser();
   if (!user) {
     redirect('/login');
   }
 
-  const { monitors, summary } = listMonitorsWithHistory(user.id);
+  const { monitors, summary } = await listMonitorsWithHistory(user.id);
 
   return (
     <SpatialShell user={user}>

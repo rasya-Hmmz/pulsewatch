@@ -12,6 +12,7 @@ describe('SQLite core schema', () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pulsewatch-db-'));
     dbPath = path.join(tmpDir, 'test.db');
     process.env.PULSEWATCH_DB_PATH = dbPath;
+    delete process.env.TURSO_DATABASE_URL;
   });
 
   afterEach(() => {
@@ -20,12 +21,12 @@ describe('SQLite core schema', () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it('creates all 5 required tables with foreign keys enabled and is idempotent', () => {
-    const db = getDb();
+  it('creates all 5 required tables with foreign keys enabled and is idempotent', async () => {
+    const db = await getDb();
 
-    const tables = db
-      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")
-      .all() as Array<{ name: string }>;
+    const tables = await db.all<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+    );
 
     expect(tables.map((t) => t.name)).toEqual([
       'check_results',
@@ -35,11 +36,10 @@ describe('SQLite core schema', () => {
       'users',
     ]);
 
-    const fk = db.prepare('PRAGMA foreign_keys').get() as { foreign_keys: number };
-    expect(fk.foreign_keys).toBe(1);
+    const fk = await db.get<{ foreign_keys: number }>('PRAGMA foreign_keys');
+    expect(Number(fk?.foreign_keys)).toBe(1);
 
-    // Re-opening / calling getDb again must not throw or drop tables
-    const db2 = getDb();
+    const db2 = await getDb();
     expect(db2).toBe(db);
   });
 });

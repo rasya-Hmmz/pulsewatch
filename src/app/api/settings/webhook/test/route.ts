@@ -31,10 +31,11 @@ export async function POST(request: Request) {
   }
 
   if (!webhookUrl) {
-    const db = getDb();
-    const row = db
-      .prepare('SELECT webhook_url FROM users WHERE id = ?')
-      .get(user.id) as { webhook_url: string | null } | undefined;
+    const db = await getDb();
+    const row = await db.get<{ webhook_url: string | null }>(
+      'SELECT webhook_url FROM users WHERE id = ?',
+      [user.id]
+    );
     webhookUrl = row?.webhook_url ?? '';
   }
 

@@ -11,10 +11,11 @@ import { runMonitorCheck } from '@/lib/checker';
 describe('SSL expiry calculation and webhook alerts', () => {
   let tmpDir: string;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pulsewatch-ssl-alerts-'));
     process.env.PULSEWATCH_DB_PATH = path.join(tmpDir, 'test.db');
-    ensureSeeded();
+    delete process.env.TURSO_DATABASE_URL;
+    await ensureSeeded();
   });
 
   afterEach(() => {
@@ -57,22 +58,23 @@ describe('SSL expiry calculation and webhook alerts', () => {
   });
 
   it('records SSL metadata and dispatches webhook alerts on incident open and recovery', async () => {
-    const db = getDb();
-    const demoUser = db.prepare('SELECT id FROM users WHERE email = ?').get(DEMO_EMAIL) as {
-      id: string;
-    };
+    const db = await getDb();
+    const demoUser = await db.get<{ id: string }>('SELECT id FROM users WHERE email = ?', [
+      DEMO_EMAIL,
+    ]);
 
-    db.prepare('UPDATE users SET webhook_url = ?, webhook_enabled = 1 WHERE id = ?').run(
+    await db.run('UPDATE users SET webhook_url = ?, webhook_enabled = 1 WHERE id = ?', [
       'https://discord.com/api/webhooks/111/test-token',
-      demoUser.id
-    );
+      demoUser!.id,
+    ]);
 
     const monitorId = 'mon-alert-1';
     const now = new Date().toISOString();
-    db.prepare(
+    await db.run(
       `INSERT INTO monitors (id, user_id, name, url, last_status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 'UP', ?, ?)`
-    ).run(monitorId, demoUser.id, 'Alerted API', 'https://example.com/v1', now, now);
+       VALUES (?, ?, ?, ?, 'UP', ?, ?)`,
+      [monitorId, demoUser!.id, 'Alerted API', 'https://example.com/v1', now, now]
+    );
 
     const delivered: Array<Record<string, unknown>> = [];
     const alertFetch: typeof fetch = async (_url, init) => {
@@ -86,7 +88,6 @@ describe('SSL expiry calculation and webhook alerts', () => {
       issuer: "Let's Encrypt",
     });
 
-    // Trigger DOWN -> should open incident & send 1 alert
     await runMonitorCheck(monitorId, {
       fetchImpl: async () => new Response('err', { status: 500 }),
       sslChecker: fakeSsl,
@@ -94,13 +95,13 @@ describe('SSL expiry calculation and webhook alerts', () => {
     });
     expect(delivered).toHaveLength(1);
 
-    const monRow = db
-      .prepare('SELECT ssl_days_remaining, ssl_issuer FROM monitors WHERE id = ?')
-      .get(monitorId) as { ssl_days_remaining: number; ssl_issuer: string };
-    expect(monRow.ssl_days_remaining).toBe(45);
-    expect(monRow.ssl_issuer).toBe("Let's Encrypt");
+    const monRow = await db.get<{ ssl_days_remaining: number; ssl_issuer: string }>(
+      'SELECT ssl_days_remaining, ssl_issuer FROM monitors WHERE id = ?',
+      [monitorId]
+    );
+    expect(Number(monRow?.ssl_days_remaining)).toBe(45);
+    expect(monRow?.ssl_issuer).toBe("Let's Encrypt");
 
-    // Second consecutive DOWN -> no duplicate alert
     await runMonitorCheck(monitorId, {
       fetchImpl: async () => new Response('err', { status: 500 }),
       sslChecker: fakeSsl,
@@ -108,7 +109,6 @@ describe('SSL expiry calculation and webhook alerts', () => {
     });
     expect(delivered).toHaveLength(1);
 
-    // Recovery UP -> should resolve incident & send recovery alert
     await runMonitorCheck(monitorId, {
       fetchImpl: async () => new Response('ok', { status: 200 }),
       sslChecker: fakeSsl,

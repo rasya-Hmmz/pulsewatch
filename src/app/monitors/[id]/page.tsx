@@ -17,7 +17,7 @@ export default async function MonitorDetailPage({
   }
 
   const { id } = await params;
-  const detail = getMonitorDetail(user.id, id);
+  const detail = await getMonitorDetail(user.id, id);
   if (!detail) {
     notFound();
   }

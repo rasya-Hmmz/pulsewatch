@@ -11,7 +11,7 @@ export async function GET(
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const { id } = await context.params;
-  const detail = getMonitorDetail(user.id, id);
+  const detail = await getMonitorDetail(user.id, id);
   if (!detail) {
     return NextResponse.json({ error: 'Monitor not found' }, { status: 404 });
   }
@@ -29,7 +29,7 @@ export async function PATCH(
   const { id } = await context.params;
   try {
     const body = await request.json();
-    const result = updateMonitor(user.id, id, body);
+    const result = await updateMonitor(user.id, id, body);
     if (!result.ok) {
       return NextResponse.json({ error: result.error }, { status: result.notFound ? 404 : 400 });
     }
@@ -48,7 +48,7 @@ export async function DELETE(
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   const { id } = await context.params;
-  const removed = deleteMonitor(user.id, id);
+  const removed = await deleteMonitor(user.id, id);
   if (!removed) {
     return NextResponse.json({ error: 'Monitor not found' }, { status: 404 });
   }

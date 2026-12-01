@@ -13,10 +13,10 @@ import { DemoLoginButton } from '@/components/glass/DemoLoginButton';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  ensureSeeded();
+  await ensureSeeded();
   const [user, demoStatus] = await Promise.all([
     getCurrentUser(),
-    Promise.resolve(getPublicStatusBySlug('demo')),
+    getPublicStatusBySlug('demo'),
   ]);
 
   const previewMonitors = demoStatus?.monitors.slice(0, 4) ?? [];

@@ -11,35 +11,37 @@ describe('SSRF guard and health check runner', () => {
   let tmpDir: string;
   let monitorId: string;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pulsewatch-checker-'));
     process.env.PULSEWATCH_DB_PATH = path.join(tmpDir, 'test.db');
-    ensureSeeded();
-    const db = getDb();
-    const demoUser = db.prepare('SELECT id FROM users WHERE email = ?').get(DEMO_EMAIL) as {
-      id: string;
-    };
+    delete process.env.TURSO_DATABASE_URL;
+    await ensureSeeded();
+    const db = await getDb();
+    const demoUser = await db.get<{ id: string }>('SELECT id FROM users WHERE email = ?', [
+      DEMO_EMAIL,
+    ]);
     monitorId = 'mon-test-1';
     const now = new Date().toISOString();
-    db.prepare(
+    await db.run(
       `INSERT INTO monitors (
         id, user_id, name, url, expected_status, interval_seconds, timeout_ms, degraded_ms,
         is_paused, is_public, last_status, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      monitorId,
-      demoUser.id,
-      'Test API',
-      'https://example.com/health',
-      200,
-      60,
-      5000,
-      50,
-      0,
-      1,
-      'PENDING',
-      now,
-      now
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        monitorId,
+        demoUser!.id,
+        'Test API',
+        'https://example.com/health',
+        200,
+        60,
+        5000,
+        50,
+        0,
+        1,
+        'PENDING',
+        now,
+        now,
+      ]
     );
   });
 
@@ -97,7 +99,7 @@ describe('SSRF guard and health check runner', () => {
   });
 
   it('opens one incident on UP->DOWN, avoids duplicates on consecutive DOWN, and resolves on recovery', async () => {
-    const db = getDb();
+    const db = await getDb();
     const okFetch: typeof fetch = async () => new Response('ok', { status: 200 });
     const failFetch: typeof fetch = async () => new Response('fail', { status: 500 });
 
@@ -105,51 +107,47 @@ describe('SSRF guard and health check runner', () => {
     await runMonitorCheck(monitorId, failFetch);
     await runMonitorCheck(monitorId, failFetch);
 
-    const openIncidents = db
-      .prepare('SELECT * FROM incidents WHERE monitor_id = ? AND resolved_at IS NULL')
-      .all(monitorId);
+    const openIncidents = await db.all(
+      'SELECT * FROM incidents WHERE monitor_id = ? AND resolved_at IS NULL',
+      [monitorId]
+    );
     expect(openIncidents).toHaveLength(1);
 
     await runMonitorCheck(monitorId, okFetch);
 
-    const remainingOpen = db
-      .prepare('SELECT * FROM incidents WHERE monitor_id = ? AND resolved_at IS NULL')
-      .all(monitorId);
+    const remainingOpen = await db.all(
+      'SELECT * FROM incidents WHERE monitor_id = ? AND resolved_at IS NULL',
+      [monitorId]
+    );
     expect(remainingOpen).toHaveLength(0);
 
-    const resolved = db
-      .prepare('SELECT resolved_at, duration_seconds FROM incidents WHERE monitor_id = ?')
-      .get(monitorId) as { resolved_at: string | null; duration_seconds: number | null };
-    expect(resolved.resolved_at).not.toBeNull();
-    expect(resolved.duration_seconds).toBeGreaterThanOrEqual(0);
+    const resolved = await db.get<{ resolved_at: string | null; duration_seconds: number | null }>(
+      'SELECT resolved_at, duration_seconds FROM incidents WHERE monitor_id = ?',
+      [monitorId]
+    );
+    expect(resolved?.resolved_at).not.toBeNull();
+    expect(Number(resolved?.duration_seconds)).toBeGreaterThanOrEqual(0);
   });
 
   it('prunes check_results to at most 500 entries per monitor', async () => {
-    const db = getDb();
-    const insert = db.prepare(
-      'INSERT INTO check_results (id, monitor_id, status, status_code, latency_ms, error_message, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    );
+    const db = await getDb();
     const baseMs = Date.now() - 600_000;
-    db.exec('BEGIN');
+    const stmts = [];
     for (let i = 0; i < 505; i += 1) {
-      insert.run(
-        `chk-${i}`,
-        monitorId,
-        'UP',
-        200,
-        40,
-        null,
-        new Date(baseMs + i * 1000).toISOString()
-      );
+      stmts.push({
+        sql: 'INSERT INTO check_results (id, monitor_id, status, status_code, latency_ms, error_message, checked_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        args: [`chk-${i}`, monitorId, 'UP', 200, 40, null, new Date(baseMs + i * 1000).toISOString()],
+      });
     }
-    db.exec('COMMIT');
+    await db.batch(stmts);
 
     const okFetch: typeof fetch = async () => new Response('ok', { status: 200 });
     await runMonitorCheck(monitorId, okFetch);
 
-    const count = db
-      .prepare('SELECT COUNT(*) as c FROM check_results WHERE monitor_id = ?')
-      .get(monitorId) as { c: number };
-    expect(count.c).toBeLessThanOrEqual(500);
+    const count = await db.get<{ c: number }>(
+      'SELECT COUNT(*) as c FROM check_results WHERE monitor_id = ?',
+      [monitorId]
+    );
+    expect(Number(count?.c)).toBeLessThanOrEqual(500);
   });
 });
