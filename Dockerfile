@@ -23,4 +23,4 @@ COPY --from=builder /app/next.config.ts ./next.config.ts
 RUN mkdir -p /app/data
 EXPOSE 4000
 
-CMD ["npm", "run", "start"]
+CMD ["sh", "-c", "npx next start -H 0.0.0.0 -p ${PORT:-4000}"]
