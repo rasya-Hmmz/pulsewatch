@@ -1,3 +1,4 @@
+import dns from 'node:dns/promises';
 import net from 'node:net';
 
 function isPrivateIpv4(ip: string): boolean {
@@ -80,4 +81,48 @@ export function validateMonitorUrl(
   }
 
   return { ok: true, url: parsed };
+}
+
+export function isBlockedIpAddress(ip: string): boolean {
+  const clean = ip.startsWith('[') && ip.endsWith(']') ? ip.slice(1, -1) : ip;
+  const ipType = net.isIP(clean);
+  if (ipType === 4) return isPrivateIpv4(clean);
+  if (ipType === 6) return isPrivateIpv6(clean);
+  return true;
+}
+
+/**
+ * Resolves DNS A/AAAA records and blocks hostnames that resolve to private,
+ * loopback, or link-local IPs (prevents DNS rebinding & wildcard-DNS SSRF).
+ */
+export async function resolveAndValidateMonitorUrl(
+  rawUrl: string,
+  lookupImpl: (hostname: string) => Promise<Array<{ address: string }>> = (h) =>
+    dns.lookup(h, { all: true })
+): Promise<{ ok: true; url: URL } | { ok: false; error: string }> {
+  const basic = validateMonitorUrl(rawUrl);
+  if (!basic.ok) return basic;
+
+  const host = basic.url.hostname.replace(/^\[|\]$/g, '');
+  if (net.isIP(host) !== 0) {
+    return basic;
+  }
+
+  try {
+    const records = await lookupImpl(host);
+    if (!records || records.length === 0) {
+      return { ok: false, error: 'Hostname could not be resolved' };
+    }
+    for (const rec of records) {
+      if (isBlockedIpAddress(rec.address)) {
+        return {
+          ok: false,
+          error: 'Hostname resolves to a private or restricted IP address',
+        };
+      }
+    }
+    return basic;
+  } catch {
+    return { ok: false, error: 'Failed to resolve target hostname' };
+  }
 }

@@ -253,6 +253,13 @@ export function createMonitor(
   }
 
   const db = getDb();
+  const countRow = db
+    .prepare('SELECT COUNT(*) as c FROM monitors WHERE user_id = ?')
+    .get(userId) as { c: number };
+  if (countRow.c >= 50) {
+    return { ok: false, error: 'Maximum limit of 50 monitors per workspace reached' };
+  }
+
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   db.prepare(

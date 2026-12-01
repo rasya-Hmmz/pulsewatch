@@ -2,11 +2,22 @@ import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import { sendWebhookAlert } from '@/lib/alerts';
+import { checkRateLimit, isValidSameOrigin } from '@/lib/rate-limit';
 
 export async function POST(request: Request) {
+  if (!isValidSameOrigin(request)) {
+    return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 });
+  }
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  const rl = checkRateLimit(`webhook-test:${user.id}`, 10, 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many test alerts sent. Please wait a moment.' },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSeconds) } }
+    );
   }
 
   let webhookUrl = '';

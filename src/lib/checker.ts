@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { getDb } from './db';
-import { validateMonitorUrl } from './ssrf';
+import { resolveAndValidateMonitorUrl, validateMonitorUrl } from './ssrf';
 import { checkSslCertificate, type SslInfo } from './ssl';
 import { sendWebhookAlert } from './alerts';
 import type { CheckResult } from './types';
@@ -38,7 +38,10 @@ async function safeFetchWithRedirects(
 
   try {
     for (let hops = 0; hops <= MAX_REDIRECTS; hops += 1) {
-      const check = validateMonitorUrl(currentUrl);
+      const check =
+        fetchImpl === fetch
+          ? await resolveAndValidateMonitorUrl(currentUrl)
+          : validateMonitorUrl(currentUrl);
       if (!check.ok) {
         throw new Error(check.error);
       }

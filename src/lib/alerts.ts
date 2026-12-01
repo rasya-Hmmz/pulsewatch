@@ -1,4 +1,4 @@
-import { validateMonitorUrl } from './ssrf';
+import { resolveAndValidateMonitorUrl, validateMonitorUrl } from './ssrf';
 
 export interface AlertPayload {
   event: 'monitor.down' | 'monitor.recovered' | 'webhook.test';
@@ -71,7 +71,10 @@ export async function sendWebhookAlert(
   payload: AlertPayload,
   fetchImpl: typeof fetch = fetch
 ): Promise<{ ok: true; statusCode: number } | { ok: false; error: string }> {
-  const check = validateMonitorUrl(webhookUrl);
+  const check =
+    fetchImpl === fetch
+      ? await resolveAndValidateMonitorUrl(webhookUrl)
+      : validateMonitorUrl(webhookUrl);
   if (!check.ok) {
     return { ok: false, error: check.error };
   }

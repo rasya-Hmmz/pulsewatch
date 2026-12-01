@@ -1,4 +1,5 @@
 import tls from 'node:tls';
+import { resolveAndValidateMonitorUrl } from './ssrf';
 
 export interface SslInfo {
   expiresAt: string;
@@ -24,6 +25,11 @@ export async function checkSslCertificate(
   }
 
   if (parsed.protocol !== 'https:') {
+    return null;
+  }
+
+  const ssrfCheck = await resolveAndValidateMonitorUrl(rawUrl);
+  if (!ssrfCheck.ok) {
     return null;
   }
 

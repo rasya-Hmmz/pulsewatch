@@ -9,6 +9,7 @@ import {
   SESSION_COOKIE_NAME,
 } from '@/lib/auth';
 import { ensureSeeded } from '@/lib/seed';
+import { checkRateLimit, getClientIp, isValidSameOrigin } from '@/lib/rate-limit';
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(60),
@@ -17,6 +18,17 @@ const registerSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (!isValidSameOrigin(request)) {
+    return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 });
+  }
+  const rl = checkRateLimit(`register:${getClientIp(request)}`, 5, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many registration attempts. Please try again later.' },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSeconds) } }
+    );
+  }
+
   try {
     ensureSeeded();
     const body = await request.json();

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { getDb } from '@/lib/db';
 import { createSession, SESSION_COOKIE_NAME, verifyPassword } from '@/lib/auth';
 import { ensureSeeded } from '@/lib/seed';
+import { checkRateLimit, getClientIp, isValidSameOrigin } from '@/lib/rate-limit';
 
 const loginSchema = z.object({
   email: z.string().trim().email('Please enter a valid email'),
@@ -10,6 +11,17 @@ const loginSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  if (!isValidSameOrigin(request)) {
+    return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 });
+  }
+  const rl = checkRateLimit(`login:${getClientIp(request)}`, 10, 5 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many login attempts. Please try again later.' },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSeconds) } }
+    );
+  }
+
   try {
     ensureSeeded();
     const body = await request.json();
