@@ -9,7 +9,7 @@ interface GlassPanelProps {
 export function GlassPanel({ children, className = '', strong = false }: GlassPanelProps) {
   return (
     <div
-      className={`${strong ? 'glass-panel-strong' : 'glass-panel'} rounded-[22px] ${className}`}
+      className={`${strong ? 'glass-panel-strong' : 'glass-panel'} rounded-[28px] ${className}`}
     >
       {children}
     </div>

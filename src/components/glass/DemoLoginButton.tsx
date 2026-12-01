@@ -32,9 +32,7 @@ export function DemoLoginButton({
   }
 
   const base =
-    variant === 'primary'
-      ? 'bg-slate-900 text-white hover:bg-slate-800 shadow-[0_8px_20px_-8px_rgba(15,23,42,0.45)]'
-      : 'glass-pill text-slate-800 hover:bg-white/95';
+    variant === 'primary' ? 'ios-btn-primary' : 'glass-pill text-slate-800';
 
   return (
     <button

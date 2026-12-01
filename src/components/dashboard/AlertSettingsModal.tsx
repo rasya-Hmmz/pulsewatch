@@ -192,7 +192,7 @@ export function AlertSettingsModal({ onClose }: AlertSettingsModalProps) {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-5 py-2 text-xs font-medium text-white shadow-sm hover:bg-slate-800 disabled:opacity-60"
+                  className="ios-btn-primary inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-medium disabled:opacity-60"
                 >
                   {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   Save Settings

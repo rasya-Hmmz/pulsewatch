@@ -156,7 +156,7 @@ export function DashboardClient({
               setEditing(null);
               setModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.98]"
+            className="ios-btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium"
           >
             <Plus className="h-4 w-4" />
             Add Monitor
@@ -227,7 +227,7 @@ export function DashboardClient({
               onClick={() => setStatusFilter(tab)}
               className={`rounded-full px-3 py-1 text-[11px] font-medium transition ${
                 statusFilter === tab
-                  ? 'bg-slate-900 text-white shadow-sm'
+                  ? 'ios-btn-primary'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
