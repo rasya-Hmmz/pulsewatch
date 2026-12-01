@@ -14,6 +14,8 @@ interface SeedMonitorSpec {
   isPaused: boolean;
   isPublic: boolean;
   mode: 'healthy' | 'resolved-incident' | 'down-showcase';
+  sslDays: number;
+  sslIssuer: string;
 }
 
 const DEMO_MONITORS: SeedMonitorSpec[] = [
@@ -24,6 +26,8 @@ const DEMO_MONITORS: SeedMonitorSpec[] = [
     isPaused: false,
     isPublic: true,
     mode: 'healthy',
+    sslDays: 78,
+    sslIssuer: 'Sectigo Limited',
   },
   {
     name: 'Cloudflare Edge',
@@ -32,6 +36,8 @@ const DEMO_MONITORS: SeedMonitorSpec[] = [
     isPaused: false,
     isPublic: true,
     mode: 'healthy',
+    sslDays: 54,
+    sslIssuer: 'Google Trust Services',
   },
   {
     name: 'Vercel Platform',
@@ -40,6 +46,8 @@ const DEMO_MONITORS: SeedMonitorSpec[] = [
     isPaused: false,
     isPublic: true,
     mode: 'resolved-incident',
+    sslDays: 11,
+    sslIssuer: "Let's Encrypt",
   },
   {
     name: 'Example Core API',
@@ -48,6 +56,8 @@ const DEMO_MONITORS: SeedMonitorSpec[] = [
     isPaused: false,
     isPublic: true,
     mode: 'healthy',
+    sslDays: 120,
+    sslIssuer: 'DigiCert Inc',
   },
   {
     name: 'Payments Webhook (Showcase)',
@@ -56,6 +66,8 @@ const DEMO_MONITORS: SeedMonitorSpec[] = [
     isPaused: true,
     isPublic: true,
     mode: 'down-showcase',
+    sslDays: 42,
+    sslIssuer: "Let's Encrypt",
   },
 ];
 
@@ -161,9 +173,22 @@ function seedDemoMonitorsForUser(userId: string): number {
         }
       }
 
+      const sslExpiresAt = new Date(nowMs + spec.sslDays * 24 * 60 * 60 * 1000).toISOString();
       db.prepare(
-        'UPDATE monitors SET last_status = ?, last_latency_ms = ?, last_checked_at = ?, updated_at = ? WHERE id = ?'
-      ).run(lastStatus, lastLatency, lastCheckedAt, nowIso, monitorId);
+        `UPDATE monitors
+         SET last_status = ?, last_latency_ms = ?, last_checked_at = ?,
+             ssl_expires_at = ?, ssl_days_remaining = ?, ssl_issuer = ?, updated_at = ?
+         WHERE id = ?`
+      ).run(
+        lastStatus,
+        lastLatency,
+        lastCheckedAt,
+        sslExpiresAt,
+        spec.sslDays,
+        spec.sslIssuer,
+        nowIso,
+        monitorId
+      );
 
       if (spec.mode === 'resolved-incident') {
         const startedAt = new Date(nowMs - 18 * 3 * 60 * 1000).toISOString();

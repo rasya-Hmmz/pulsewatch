@@ -22,6 +22,9 @@ export interface Monitor {
   lastStatus: MonitorStatus;
   lastLatencyMs: number | null;
   lastCheckedAt: string | null;
+  sslExpiresAt: string | null;
+  sslDaysRemaining: number | null;
+  sslIssuer: string | null;
   createdAt: string;
   updatedAt: string;
 }

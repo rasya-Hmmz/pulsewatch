@@ -14,6 +14,7 @@ import {
 import type { CheckResult, Incident, MonitorWithChecks } from '@/lib/types';
 import { GlassPanel } from '@/components/glass/GlassPanel';
 import { StatusPill } from '@/components/glass/StatusPill';
+import { SslBadge } from '@/components/glass/SslBadge';
 import { UptimeStrip } from '@/components/glass/UptimeStrip';
 import { LatencyChart } from '@/components/glass/LatencyChart';
 
@@ -87,6 +88,7 @@ export function MonitorDetailClient({ initialData }: MonitorDetailClientProps) {
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{monitor.name}</h1>
             <StatusPill status={monitor.lastStatus} isPaused={monitor.isPaused} />
+            <SslBadge daysRemaining={monitor.sslDaysRemaining} issuer={monitor.sslIssuer} />
           </div>
           <a
             href={monitor.url}
@@ -146,10 +148,27 @@ export function MonitorDetailClient({ initialData }: MonitorDetailClientProps) {
         </GlassPanel>
 
         <GlassPanel className="p-4">
-          <p className="text-[11px] font-medium text-slate-500">Check Interval</p>
-          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-slate-900">
-            {monitor.intervalSeconds}s
+          <p className="text-[11px] font-medium text-slate-500">SSL Certificate</p>
+          <p
+            className={`mt-1 font-mono text-xl font-semibold tabular-nums ${
+              monitor.sslDaysRemaining === null
+                ? 'text-slate-400'
+                : monitor.sslDaysRemaining <= 0
+                  ? 'text-rose-600'
+                  : monitor.sslDaysRemaining <= 14
+                    ? 'text-amber-600'
+                    : 'text-slate-900'
+            }`}
+          >
+            {monitor.sslDaysRemaining !== null
+              ? monitor.sslDaysRemaining <= 0
+                ? 'Expired'
+                : `${monitor.sslDaysRemaining}d left`
+              : 'No HTTPS'}
           </p>
+          {monitor.sslIssuer && (
+            <p className="mt-0.5 truncate text-[10px] text-slate-400">{monitor.sslIssuer}</p>
+          )}
         </GlassPanel>
       </div>
 

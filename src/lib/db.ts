@@ -79,6 +79,20 @@ export function initSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_checks_monitor_time ON check_results(monitor_id, checked_at DESC);
     CREATE INDEX IF NOT EXISTS idx_incidents_monitor_open ON incidents(monitor_id, resolved_at);
   `);
+
+  // Safe additive migrations for existing databases
+  const addColumnIfMissing = (table: string, column: string, definition: string) => {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+    if (!cols.some((c) => c.name === column)) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
+  };
+
+  addColumnIfMissing('users', 'webhook_url', 'TEXT');
+  addColumnIfMissing('users', 'webhook_enabled', 'INTEGER NOT NULL DEFAULT 0');
+  addColumnIfMissing('monitors', 'ssl_expires_at', 'TEXT');
+  addColumnIfMissing('monitors', 'ssl_days_remaining', 'INTEGER');
+  addColumnIfMissing('monitors', 'ssl_issuer', 'TEXT');
 }
 
 export function getDb(): DatabaseSync {

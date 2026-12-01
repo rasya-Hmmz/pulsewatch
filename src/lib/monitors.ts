@@ -25,6 +25,9 @@ interface RawMonitorRow {
   last_status: string;
   last_latency_ms: number | null;
   last_checked_at: string | null;
+  ssl_expires_at: string | null;
+  ssl_days_remaining: number | null;
+  ssl_issuer: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -64,6 +67,9 @@ function mapMonitor(row: RawMonitorRow): Monitor {
     lastStatus: row.last_status as MonitorStatus,
     lastLatencyMs: row.last_latency_ms,
     lastCheckedAt: row.last_checked_at,
+    sslExpiresAt: row.ssl_expires_at ?? null,
+    sslDaysRemaining: row.ssl_days_remaining ?? null,
+    sslIssuer: row.ssl_issuer ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

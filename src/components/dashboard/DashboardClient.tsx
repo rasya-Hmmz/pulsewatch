@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
+  Bell,
   Check,
   ChevronRight,
   Copy,
@@ -17,9 +18,11 @@ import {
 import type { DashboardSummary, Monitor, MonitorWithChecks, User } from '@/lib/types';
 import { GlassPanel } from '@/components/glass/GlassPanel';
 import { StatusPill } from '@/components/glass/StatusPill';
+import { SslBadge } from '@/components/glass/SslBadge';
 import { UptimeStrip } from '@/components/glass/UptimeStrip';
 import { DemoBanner } from './DemoBanner';
 import { MonitorFormModal } from './MonitorFormModal';
+import { AlertSettingsModal } from './AlertSettingsModal';
 
 interface DashboardClientProps {
   user: User;
@@ -41,6 +44,7 @@ export function DashboardClient({
     'ALL'
   );
   const [modalOpen, setModalOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
   const [editing, setEditing] = useState<Monitor | null>(null);
   const [checkingId, setCheckingId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -119,6 +123,15 @@ export function DashboardClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setAlertsOpen(true)}
+            className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-white/95"
+          >
+            <Bell className="h-3.5 w-3.5 text-slate-400" />
+            Alerts
+          </button>
+
           <button
             type="button"
             onClick={handleCopyStatusUrl}
@@ -257,6 +270,7 @@ export function DashboardClient({
                       {m.name}
                     </Link>
                     <StatusPill status={m.lastStatus} isPaused={m.isPaused} compact />
+                    <SslBadge daysRemaining={m.sslDaysRemaining} issuer={m.sslIssuer} />
                     {!m.isPublic && (
                       <span className="rounded-full border border-slate-200 bg-slate-100/80 px-2 py-0.5 text-[10px] font-medium text-slate-500">
                         Private
@@ -356,6 +370,8 @@ export function DashboardClient({
           onSaved={refreshData}
         />
       )}
+
+      {alertsOpen && <AlertSettingsModal onClose={() => setAlertsOpen(false)} />}
     </main>
   );
 }
