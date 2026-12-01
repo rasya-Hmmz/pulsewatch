@@ -20,9 +20,11 @@ import { GlassPanel } from '@/components/glass/GlassPanel';
 import { StatusPill } from '@/components/glass/StatusPill';
 import { SslBadge } from '@/components/glass/SslBadge';
 import { UptimeStrip } from '@/components/glass/UptimeStrip';
+import { GlassToastStack, type ToastItem } from '@/components/glass/GlassToast';
 import { DemoBanner } from './DemoBanner';
 import { MonitorFormModal } from './MonitorFormModal';
 import { AlertSettingsModal } from './AlertSettingsModal';
+import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
 interface DashboardClientProps {
   user: User;
@@ -46,8 +48,23 @@ export function DashboardClient({
   const [modalOpen, setModalOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [editing, setEditing] = useState<Monitor | null>(null);
+  const [deletingTarget, setDeletingTarget] = useState<Monitor | null>(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
   const [checkingId, setCheckingId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const pushToast = useCallback((type: ToastItem['type'], message: string) => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setToasts((prev) => [...prev.slice(-2), { id, type, message }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3400);
+  }, []);
+
+  const dismissToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
 
   const refreshData = useCallback(async () => {
     const res = await fetch('/api/monitors', { cache: 'no-store' });
@@ -67,29 +84,63 @@ export function DashboardClient({
     return () => clearInterval(id);
   }, [refreshData]);
 
-  async function handleCheckNow(monitorId: string) {
-    setCheckingId(monitorId);
+  async function handleCheckNow(monitor: Monitor) {
+    setCheckingId(monitor.id);
     try {
-      await fetch(`/api/monitors/${monitorId}/check`, { method: 'POST' });
+      const res = await fetch(`/api/monitors/${monitor.id}/check`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) {
+        pushToast('error', data.error || 'Failed to check monitor');
+        return;
+      }
       await refreshData();
+      pushToast(
+        data.check.status === 'DOWN' ? 'error' : 'success',
+        `${monitor.name}: ${data.check.status} (${data.check.latencyMs}ms)`
+      );
+    } catch {
+      pushToast('error', 'Network error while running check');
     } finally {
       setCheckingId(null);
     }
   }
 
   async function handleTogglePause(monitor: Monitor) {
-    await fetch(`/api/monitors/${monitor.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ isPaused: !monitor.isPaused }),
-    });
-    await refreshData();
+    try {
+      const res = await fetch(`/api/monitors/${monitor.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isPaused: !monitor.isPaused }),
+      });
+      if (!res.ok) {
+        pushToast('error', 'Failed to update monitor state');
+        return;
+      }
+      await refreshData();
+      pushToast('info', monitor.isPaused ? `Resumed ${monitor.name}` : `Paused ${monitor.name}`);
+    } catch {
+      pushToast('error', 'Network error while updating monitor');
+    }
   }
 
-  async function handleDelete(monitor: Monitor) {
-    if (!window.confirm(`Delete monitor "${monitor.name}" and its check history?`)) return;
-    await fetch(`/api/monitors/${monitor.id}`, { method: 'DELETE' });
-    await refreshData();
+  async function handleConfirmDelete() {
+    if (!deletingTarget) return;
+    setDeletingBusy(true);
+    try {
+      const res = await fetch(`/api/monitors/${deletingTarget.id}`, { method: 'DELETE' });
+      if (!res.ok) {
+        pushToast('error', 'Failed to delete monitor');
+        return;
+      }
+      const deletedName = deletingTarget.name;
+      setDeletingTarget(null);
+      await refreshData();
+      pushToast('info', `Deleted ${deletedName}`);
+    } catch {
+      pushToast('error', 'Network error while deleting monitor');
+    } finally {
+      setDeletingBusy(false);
+    }
   }
 
   function handleCopyStatusUrl() {
@@ -310,7 +361,7 @@ export function DashboardClient({
                   <button
                     type="button"
                     title="Check now"
-                    onClick={() => handleCheckNow(m.id)}
+                    onClick={() => handleCheckNow(m)}
                     disabled={checkingId === m.id}
                     className="glass-pill flex h-9 w-9 items-center justify-center rounded-full disabled:opacity-50 sm:h-8 sm:w-8"
                   >
@@ -340,7 +391,7 @@ export function DashboardClient({
                   <button
                     type="button"
                     title="Delete"
-                    onClick={() => handleDelete(m)}
+                    onClick={() => setDeletingTarget(m)}
                     className="glass-pill flex h-9 w-9 items-center justify-center rounded-full hover:text-rose-400 sm:h-8 sm:w-8"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -371,6 +422,17 @@ export function DashboardClient({
       )}
 
       {alertsOpen && <AlertSettingsModal onClose={() => setAlertsOpen(false)} />}
+
+      {deletingTarget && (
+        <ConfirmDeleteModal
+          monitorName={deletingTarget.name}
+          deleting={deletingBusy}
+          onCancel={() => setDeletingTarget(null)}
+          onConfirm={handleConfirmDelete}
+        />
+      )}
+
+      <GlassToastStack toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }
