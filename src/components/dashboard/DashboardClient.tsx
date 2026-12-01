@@ -166,21 +166,21 @@ export function DashboardClient({
 
       {/* Nested VisionOS KPI Row */}
       <div className="mt-6 grid grid-cols-2 gap-3.5 lg:grid-cols-5">
-        <GlassPanel className="rounded-2xl p-4">
+        <GlassPanel className="spatial-enter stagger-1 glass-hover-lift rounded-2xl p-4">
           <p className="text-[11px] font-medium text-ink-3">Total Monitors</p>
           <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-ink">
             {summary.total}
           </p>
         </GlassPanel>
 
-        <GlassPanel className="rounded-2xl p-4">
+        <GlassPanel className="spatial-enter stagger-2 glass-hover-lift rounded-2xl p-4">
           <p className="text-[11px] font-medium text-ink-3">Operational</p>
           <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-emerald-400">
             {summary.up}
           </p>
         </GlassPanel>
 
-        <GlassPanel className="rounded-2xl p-4">
+        <GlassPanel className="spatial-enter stagger-3 glass-hover-lift rounded-2xl p-4">
           <p className="text-[11px] font-medium text-ink-3">Down</p>
           <p
             className={`mt-1.5 font-mono text-2xl font-semibold tabular-nums ${
@@ -191,14 +191,14 @@ export function DashboardClient({
           </p>
         </GlassPanel>
 
-        <GlassPanel className="rounded-2xl p-4">
+        <GlassPanel className="spatial-enter stagger-4 glass-hover-lift rounded-2xl p-4">
           <p className="text-[11px] font-medium text-ink-3">Avg Response</p>
           <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-ink">
             {summary.avgLatencyMs !== null ? `${summary.avgLatencyMs}ms` : '—'}
           </p>
         </GlassPanel>
 
-        <GlassPanel className="col-span-2 rounded-2xl p-4 lg:col-span-1">
+        <GlassPanel className="spatial-enter stagger-5 glass-hover-lift col-span-2 rounded-2xl p-4 lg:col-span-1">
           <p className="text-[11px] font-medium text-ink-3">Overall Uptime</p>
           <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-ink">
             {summary.overallUptime.toFixed(2)}%
@@ -258,7 +258,7 @@ export function DashboardClient({
           filtered.map((m) => (
             <GlassPanel
               key={m.id}
-              className="grid grid-cols-1 items-center gap-4 rounded-2xl px-5 py-4 lg:grid-cols-[1.3fr_1.35fr_auto]"
+              className="glass-hover-lift grid grid-cols-1 items-center gap-4 rounded-2xl px-5 py-4 lg:grid-cols-[1.3fr_1.35fr_auto]"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">

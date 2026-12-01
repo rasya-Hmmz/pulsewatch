@@ -87,7 +87,7 @@ export function SpatialShell({ user, children }: SpatialShellProps) {
         </aside>
 
         {/* Main Floating VisionOS Frosted Glass Window */}
-        <div className="spatial-window min-w-0 flex-1 rounded-[32px] p-5 sm:p-7">
+        <div className="spatial-window spatial-enter min-w-0 flex-1 rounded-[32px] p-5 sm:p-7">
           {/* Window Top Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-glass-div pb-4">
             <div className="flex items-center gap-3">

@@ -27,7 +27,7 @@ export default async function HomePage() {
 
       <main className="mx-auto max-w-6xl px-4 pb-24 pt-12 sm:px-6 sm:pt-16">
         {/* Hero */}
-        <section className="mx-auto max-w-3xl text-center">
+        <section className="spatial-enter mx-auto max-w-3xl text-center">
           <div className="glass-pill mb-6 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium text-ink-2">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
             <span>Automated HTTP &amp; SSL Monitoring · Public Status Pages</span>
@@ -65,7 +65,7 @@ export default async function HomePage() {
         </section>
 
         {/* Floating VisionOS Preview Window */}
-        <section className="mx-auto mt-12 max-w-4xl">
+        <section className="spatial-enter stagger-2 mx-auto mt-12 max-w-4xl">
           <div className="spatial-window overflow-hidden rounded-[32px] p-5 sm:p-7">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-glass-div pb-4">
               <div>
@@ -124,8 +124,8 @@ export default async function HomePage() {
         </section>
 
         {/* Three Capabilities */}
-        <section className="mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-3">
-          <GlassPanel className="p-5">
+        <section className="spatial-enter stagger-3 mx-auto mt-10 grid max-w-4xl grid-cols-1 gap-4 sm:grid-cols-3">
+          <GlassPanel className="glass-hover-lift p-5">
             <div className="glass-pill flex h-9 w-9 items-center justify-center rounded-xl text-ink">
               <Clock className="h-4 w-4" />
             </div>

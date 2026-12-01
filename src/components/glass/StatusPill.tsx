@@ -44,13 +44,21 @@ export function StatusPill({ status, isPaused = false, compact = false }: Status
   };
 
   const s = styles[status] ?? styles.PENDING;
+  const shouldPulse = status === 'UP' || status === 'DOWN';
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border font-medium ${s.wrap} ${
         compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
       }`}
     >
-      <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
+      <span className="relative flex h-1.5 w-1.5">
+        {shouldPulse && (
+          <span
+            className={`status-pulse absolute inline-flex h-full w-full rounded-full ${s.dot}`}
+          />
+        )}
+        <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${s.dot}`} />
+      </span>
       {s.label}
     </span>
   );

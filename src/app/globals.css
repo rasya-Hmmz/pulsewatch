@@ -222,3 +222,144 @@ body {
 *::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.48);
 }
+
+/* =========================================================
+   VisionOS Motion Graphics & Spring Micro-Interactions
+   ========================================================= */
+@keyframes ambientDriftA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.06);
+  }
+}
+
+@keyframes ambientDriftB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-4%, -3%, 0) scale(1.08);
+  }
+}
+
+@keyframes spatialEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes modalPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes backdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  75%, 100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes chartLineDraw {
+  from {
+    stroke-dashoffset: 1800;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ambient-orb-a {
+  animation: ambientDriftA 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ambient-orb-b {
+  animation: ambientDriftB 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.spatial-enter {
+  animation: spatialEnter 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-1 { animation-delay: 50ms; }
+.stagger-2 { animation-delay: 100ms; }
+.stagger-3 { animation-delay: 150ms; }
+.stagger-4 { animation-delay: 200ms; }
+.stagger-5 { animation-delay: 250ms; }
+
+.glass-hover-lift {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 220ms ease,
+    border-color 220ms ease,
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-hover-lift:hover {
+  transform: translate3d(0, -3px, 0);
+  background: var(--glass-card-hover);
+  box-shadow:
+    0 18px 40px -18px rgba(0, 0, 0, 0.36),
+    inset 0 1px 0 var(--glass-specular);
+}
+
+.modal-enter {
+  animation: modalPop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.backdrop-enter {
+  animation: backdropFade 200ms ease-out both;
+}
+
+.status-pulse {
+  animation: pulseRing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.chart-line-draw {
+  stroke-dasharray: 1800;
+  stroke-dashoffset: 0;
+  animation: chartLineDraw 950ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb-a,
+  .ambient-orb-b,
+  .spatial-enter,
+  .modal-enter,
+  .backdrop-enter,
+  .status-pulse,
+  .chart-line-draw {
+    animation: none !important;
+  }
+  .glass-hover-lift:hover {
+    transform: none !important;
+  }
+}

@@ -118,6 +118,7 @@ export function LatencyChart({ checks, degradedMs }: LatencyChartProps) {
           strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
+          className="chart-line-draw"
         />
 
         {coords.map((c, idx) => {
