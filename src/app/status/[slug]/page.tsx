@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Activity, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Activity, AlertTriangle, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { ensureSeeded } from '@/lib/seed';
 import { getPublicStatusBySlug } from '@/lib/monitors';
 import { GlassPanel } from '@/components/glass/GlassPanel';
@@ -62,12 +62,13 @@ export default async function PublicStatusPage({
           </div>
 
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            <ThemeToggle compact />
             <Link
               href="/"
-              className="glass-pill rounded-full px-3.5 py-1.5 text-xs font-medium"
+              className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
             >
-              PulseWatch
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to PulseWatch</span>
             </Link>
           </div>
         </header>

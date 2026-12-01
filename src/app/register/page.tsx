@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Activity, Loader2 } from 'lucide-react';
+import { Activity, ArrowLeft, Loader2 } from 'lucide-react';
 import { DemoLoginButton } from '@/components/glass/DemoLoginButton';
 import { ThemeToggle } from '@/components/glass/ThemeToggle';
 
@@ -39,14 +39,21 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
-      <div className="mb-8 flex w-full max-w-md items-center justify-between">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="ios-btn-primary flex h-9 w-9 items-center justify-center rounded-full">
-            <Activity className="h-4 w-4" />
-          </span>
-          <span className="text-base font-semibold tracking-tight text-ink">PulseWatch</span>
+      <div className="mb-6 flex w-full max-w-md items-center justify-between">
+        <Link
+          href="/"
+          className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Back</span>
         </Link>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <span className="ios-btn-primary flex h-7 w-7 items-center justify-center rounded-full">
+            <Activity className="h-3.5 w-3.5" />
+          </span>
+          <span className="text-sm font-semibold tracking-tight text-ink">PulseWatch</span>
+        </div>
+        <ThemeToggle compact />
       </div>
 
       <div className="spatial-window w-full max-w-md rounded-[30px] p-7">

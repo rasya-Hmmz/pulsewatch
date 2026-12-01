@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Activity, ExternalLink, Globe, LayoutDashboard, LogOut } from 'lucide-react';
+import { Activity, ArrowLeft, ExternalLink, Globe, Home, LayoutDashboard, LogOut } from 'lucide-react';
 import type { User } from '@/lib/types';
 import { ThemeToggle } from './ThemeToggle';
 
@@ -22,17 +22,20 @@ export function SpatialShell({ user, children }: SpatialShellProps) {
     router.refresh();
   }
 
-  const isDashboard = pathname === '/dashboard' || pathname.startsWith('/monitors');
+  const isMonitorDetail = pathname.startsWith('/monitors/');
+  const isDashboard = pathname === '/dashboard';
+  const backHref = isMonitorDetail ? '/dashboard' : '/';
+  const backLabel = isMonitorDetail ? 'Back to Dashboard' : 'Home';
 
   return (
     <div className="min-h-screen px-3 py-5 sm:px-6 sm:py-8">
-      <div className="mx-auto flex max-w-[1260px] flex-col gap-4 lg:flex-row lg:items-start lg:gap-5">
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-4 lg:flex-row lg:items-start lg:gap-5">
         {/* VisionOS Floating Left Vertical Icon Rail */}
         <aside className="glass-nav flex items-center justify-between gap-2 rounded-full px-3 py-2 lg:sticky lg:top-8 lg:flex-col lg:px-2 lg:py-3">
-          <div className="flex items-center gap-2 lg:flex-col">
+          <div className="flex items-center gap-1.5 lg:flex-col">
             <Link
               href="/dashboard"
-              title="PulseWatch Home"
+              title="PulseWatch"
               className="ios-btn-primary flex h-10 w-10 items-center justify-center rounded-full"
             >
               <Activity className="h-4 w-4" strokeWidth={2.3} />
@@ -41,10 +44,20 @@ export function SpatialShell({ user, children }: SpatialShellProps) {
             <div className="hidden h-px w-6 bg-white/15 lg:my-1 lg:block" />
 
             <Link
+              href="/"
+              title="Landing Page"
+              className="flex h-10 w-10 items-center justify-center rounded-full text-ink-3 transition hover:bg-white/10 hover:text-ink"
+            >
+              <Home className="h-4 w-4" />
+            </Link>
+
+            <Link
               href="/dashboard"
               title="Dashboard"
               className={`flex h-10 w-10 items-center justify-center rounded-full transition ${
-                isDashboard ? 'glass-pill' : 'text-ink-3 hover:bg-white/10 hover:text-ink'
+                isDashboard || isMonitorDetail
+                  ? 'glass-pill'
+                  : 'text-ink-3 hover:bg-white/10 hover:text-ink'
               }`}
             >
               <LayoutDashboard className="h-4 w-4" />
@@ -60,7 +73,7 @@ export function SpatialShell({ user, children }: SpatialShellProps) {
             </Link>
           </div>
 
-          <div className="flex items-center gap-2 lg:mt-4 lg:flex-col">
+          <div className="flex items-center gap-1.5 lg:mt-4 lg:flex-col">
             <ThemeToggle compact />
             <button
               type="button"
@@ -76,13 +89,23 @@ export function SpatialShell({ user, children }: SpatialShellProps) {
         {/* Main Floating VisionOS Frosted Glass Window */}
         <div className="spatial-window min-w-0 flex-1 rounded-[32px] p-5 sm:p-7">
           {/* Window Top Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-glass-div pb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-glass-div pb-4">
             <div className="flex items-center gap-3">
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-ink-3">
-                  PulseWatch Spatial
+              <Link
+                href={backHref}
+                className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>{backLabel}</span>
+              </Link>
+
+              <div className="hidden h-4 w-px bg-white/15 sm:block" />
+
+              <div className="hidden sm:block">
+                <p className="text-xs font-semibold text-ink">{user.name}</p>
+                <p className="text-[11px] text-ink-3">
+                  {isMonitorDetail ? 'Monitor Telemetry' : 'Workspace Overview'}
                 </p>
-                <p className="text-sm font-semibold text-ink">{user.name}</p>
               </div>
             </div>
 
