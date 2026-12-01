@@ -122,6 +122,13 @@ export function SpatialShell({ user, children }: SpatialShellProps) {
           </div>
 
           <div className="pt-6">{children}</div>
+
+          <footer className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-glass-div pt-4 text-[11px] text-ink-3">
+            <span>PulseWatch Spatial</span>
+            <span>
+              Built by <strong className="font-semibold text-ink-2">Rasya</strong>
+            </span>
+          </footer>
         </div>
       </div>
     </div>

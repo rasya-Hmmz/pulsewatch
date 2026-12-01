@@ -159,10 +159,13 @@ export default async function HomePage() {
           </GlassPanel>
         </section>
 
-        <footer className="mx-auto mt-16 flex max-w-4xl items-center justify-between border-t border-glass-div pt-6 text-xs text-ink-3">
+        <footer className="mx-auto mt-16 flex max-w-4xl flex-wrap items-center justify-between gap-3 border-t border-glass-div pt-6 text-xs text-ink-3">
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5" />
-            SSRF-guarded probes · Next.js &amp; SQLite
+            <span>
+              Crafted by <strong className="font-semibold text-ink">Rasya</strong> · SSRF-guarded
+              probes
+            </span>
           </span>
           <Link href="/status/demo" className="font-medium text-ink-2 hover:text-ink">
             /status/demo

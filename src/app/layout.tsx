@@ -18,7 +18,9 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'PulseWatch — Website & API Uptime Monitoring',
   description:
-    'Precision uptime monitoring, response latency telemetry, automatic incident tracking, and shareable public status pages.',
+    'Precision uptime monitoring, response latency telemetry, automatic incident tracking, and shareable public status pages. Crafted by Rasya.',
+  authors: [{ name: 'Rasya' }],
+  creator: 'Rasya',
 };
 
 export default function RootLayout({

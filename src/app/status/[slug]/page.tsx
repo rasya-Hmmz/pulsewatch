@@ -152,6 +152,13 @@ export default async function PublicStatusPage({
             </div>
           )}
         </GlassPanel>
+
+        <footer className="mt-6 flex items-center justify-between border-t border-glass-div pt-4 text-[11px] text-ink-3">
+          <span>PulseWatch Status</span>
+          <span>
+            Crafted by <strong className="font-semibold text-ink-2">Rasya</strong>
+          </span>
+        </footer>
       </div>
     </div>
   );
