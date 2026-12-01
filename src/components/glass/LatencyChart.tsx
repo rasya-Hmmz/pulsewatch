@@ -74,14 +74,14 @@ export function LatencyChart({ checks, degradedMs }: LatencyChartProps) {
                 x2={width - padRight}
                 y1={y}
                 y2={y}
-                stroke="rgba(15, 23, 42, 0.08)"
+                stroke="var(--divider)"
                 strokeDasharray="3 4"
               />
               <text
                 x={padLeft - 8}
                 y={y + 4}
                 textAnchor="end"
-                className="fill-slate-400 font-mono text-[10px]"
+                className="fill-[var(--fg-muted)] font-mono text-[10px]"
               >
                 {tick}ms
               </text>

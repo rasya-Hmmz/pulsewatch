@@ -4,8 +4,8 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Activity, Loader2 } from 'lucide-react';
-import { GlassPanel } from '@/components/glass/GlassPanel';
 import { DemoLoginButton } from '@/components/glass/DemoLoginButton';
+import { ThemeToggle } from '@/components/glass/ThemeToggle';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -39,22 +39,25 @@ export default function RegisterPage() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4 py-12">
-      <Link href="/" className="mb-8 flex items-center gap-2.5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
-          <Activity className="h-4 w-4" />
-        </span>
-        <span className="text-base font-semibold tracking-tight text-slate-900">PulseWatch</span>
-      </Link>
+      <div className="mb-8 flex w-full max-w-md items-center justify-between">
+        <Link href="/" className="flex items-center gap-2.5">
+          <span className="ios-btn-primary flex h-9 w-9 items-center justify-center rounded-full">
+            <Activity className="h-4 w-4" />
+          </span>
+          <span className="text-base font-semibold tracking-tight text-ink">PulseWatch</span>
+        </Link>
+        <ThemeToggle />
+      </div>
 
-      <GlassPanel strong className="w-full max-w-md p-7">
-        <h1 className="text-xl font-semibold tracking-tight text-slate-900">Create account</h1>
-        <p className="mt-1 text-xs text-slate-500">
+      <div className="spatial-window w-full max-w-md rounded-[30px] p-7">
+        <h1 className="text-xl font-semibold tracking-tight text-ink">Create account</h1>
+        <p className="mt-1 text-xs text-ink-3">
           Set up your own workspace and shareable public status page in seconds.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700" htmlFor="name">
+            <label className="mb-1.5 block text-xs font-medium text-ink-2" htmlFor="name">
               Workspace / Display Name
             </label>
             <input
@@ -65,12 +68,12 @@ export default function RegisterPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Acme Systems"
-              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
+              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700" htmlFor="email">
+            <label className="mb-1.5 block text-xs font-medium text-ink-2" htmlFor="email">
               Email
             </label>
             <input
@@ -80,12 +83,12 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@domain.com"
-              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
+              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700" htmlFor="password">
+            <label className="mb-1.5 block text-xs font-medium text-ink-2" htmlFor="password">
               Password
             </label>
             <input
@@ -96,12 +99,12 @@ export default function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400"
+              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"
             />
           </div>
 
           {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+            <div className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2.5 text-xs font-medium text-rose-400">
               {error}
             </div>
           )}
@@ -117,20 +120,20 @@ export default function RegisterPage() {
         </form>
 
         <div className="my-5 flex items-center gap-3">
-          <div className="h-px flex-1 bg-slate-200/80" />
-          <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">or</span>
-          <div className="h-px flex-1 bg-slate-200/80" />
+          <div className="h-px flex-1 bg-white/15" />
+          <span className="text-[11px] font-medium uppercase tracking-wider text-ink-3">or</span>
+          <div className="h-px flex-1 bg-white/15" />
         </div>
 
         <DemoLoginButton label="Try Instant Demo Workspace" variant="glass" className="w-full" />
 
-        <p className="mt-5 text-center text-xs text-slate-500">
+        <p className="mt-5 text-center text-xs text-ink-3">
           Already have an account?{' '}
-          <Link href="/login" className="font-medium text-slate-900 hover:underline">
+          <Link href="/login" className="font-medium text-ink hover:underline">
             Sign in
           </Link>
         </p>
-      </GlassPanel>
+      </div>
     </div>
   );
 }

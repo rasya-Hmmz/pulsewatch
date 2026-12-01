@@ -12,10 +12,10 @@ export function SslBadge({ daysRemaining, issuer }: SslBadgeProps) {
   const isWarning = !isExpired && daysRemaining <= 14;
 
   const style = isExpired
-    ? 'border-rose-200/90 bg-rose-50/90 text-rose-700'
+    ? 'border-rose-400/35 bg-rose-500/15 text-rose-400'
     : isWarning
-      ? 'border-amber-200/90 bg-amber-50/90 text-amber-700'
-      : 'border-slate-200/80 bg-white/75 text-slate-600';
+      ? 'border-amber-400/35 bg-amber-500/15 text-amber-400'
+      : 'border-white/15 bg-white/10 text-ink-2';
 
   const label = isExpired ? 'SSL Expired' : `SSL ${daysRemaining}d`;
 
@@ -27,7 +27,7 @@ export function SslBadge({ daysRemaining, issuer }: SslBadgeProps) {
       {isExpired || isWarning ? (
         <ShieldAlert className="h-3 w-3 shrink-0" />
       ) : (
-        <Lock className="h-2.5 w-2.5 shrink-0 text-emerald-600" />
+        <Lock className="h-2.5 w-2.5 shrink-0 text-emerald-400" />
       )}
       <span>{label}</span>
     </span>

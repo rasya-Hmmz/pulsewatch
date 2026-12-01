@@ -5,7 +5,9 @@ import { ensureSeeded } from '@/lib/seed';
 import { getPublicStatusBySlug } from '@/lib/monitors';
 import { GlassPanel } from '@/components/glass/GlassPanel';
 import { StatusPill } from '@/components/glass/StatusPill';
+import { SslBadge } from '@/components/glass/SslBadge';
 import { UptimeStrip } from '@/components/glass/UptimeStrip';
+import { ThemeToggle } from '@/components/glass/ThemeToggle';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,20 +25,20 @@ export default async function PublicStatusPage({
 
   const bannerConfig = {
     OPERATIONAL: {
-      bg: 'border-emerald-200/90 bg-emerald-50/75 text-emerald-900',
-      icon: <CheckCircle2 className="h-5 w-5 text-emerald-600" />,
+      bg: 'border-emerald-400/35 bg-emerald-500/15 text-emerald-300',
+      icon: <CheckCircle2 className="h-5 w-5 text-emerald-400" />,
       title: 'All Systems Operational',
       sub: 'All monitored public services are responding normally.',
     },
     DEGRADED: {
-      bg: 'border-amber-200/90 bg-amber-50/80 text-amber-900',
-      icon: <AlertTriangle className="h-5 w-5 text-amber-600" />,
+      bg: 'border-amber-400/35 bg-amber-500/15 text-amber-300',
+      icon: <AlertTriangle className="h-5 w-5 text-amber-400" />,
       title: 'Degraded Performance',
       sub: 'One or more services are experiencing elevated response times.',
     },
     OUTAGE: {
-      bg: 'border-rose-200/90 bg-rose-50/80 text-rose-900',
-      icon: <AlertTriangle className="h-5 w-5 text-rose-600" />,
+      bg: 'border-rose-400/35 bg-rose-500/15 text-rose-300',
+      icon: <AlertTriangle className="h-5 w-5 text-rose-400" />,
       title: 'Partial System Outage',
       sub: 'One or more public endpoints are currently unreachable.',
     },
@@ -44,104 +46,106 @@ export default async function PublicStatusPage({
 
   return (
     <div className="min-h-screen px-4 py-10 sm:px-6">
-      <div className="mx-auto max-w-3xl">
+      <div className="spatial-window mx-auto max-w-3xl rounded-[32px] p-5 sm:p-7">
         {/* Header */}
-        <header className="flex items-center justify-between">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-glass-div pb-5">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
+            <span className="ios-btn-primary flex h-9 w-9 items-center justify-center rounded-full">
               <Activity className="h-4 w-4" />
             </span>
             <div>
-              <h1 className="text-base font-semibold tracking-tight text-slate-900">
+              <h1 className="text-base font-semibold tracking-tight text-ink">
                 {data.workspaceName}
               </h1>
-              <p className="font-mono text-[11px] text-slate-500">Status Page · /status/{data.slug}</p>
+              <p className="font-mono text-[11px] text-ink-3">Status Page · /status/{data.slug}</p>
             </div>
           </div>
 
-          <Link
-            href="/"
-            className="glass-pill rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-white"
-          >
-            Powered by PulseWatch
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link
+              href="/"
+              className="glass-pill rounded-full px-3.5 py-1.5 text-xs font-medium"
+            >
+              PulseWatch
+            </Link>
+          </div>
         </header>
 
         {/* Overall Banner */}
         <div
-          className={`mt-6 flex items-center justify-between gap-4 rounded-[22px] border p-5 backdrop-blur-xl ${bannerConfig.bg}`}
+          className={`mt-6 flex items-center justify-between gap-4 rounded-2xl border p-4 backdrop-blur-xl ${bannerConfig.bg}`}
         >
           <div className="flex items-center gap-3.5">
             {bannerConfig.icon}
             <div>
-              <h2 className="text-base font-semibold">{bannerConfig.title}</h2>
-              <p className="text-xs opacity-80">{bannerConfig.sub}</p>
+              <h2 className="text-sm font-semibold text-ink">{bannerConfig.title}</h2>
+              <p className="text-xs text-ink-2">{bannerConfig.sub}</p>
             </div>
           </div>
           <div className="hidden text-right font-mono text-xs tabular-nums sm:block">
-            <div className="font-semibold">{data.summary.overallUptime.toFixed(2)}%</div>
-            <div className="text-[11px] opacity-75">Overall uptime</div>
+            <div className="font-semibold text-ink">{data.summary.overallUptime.toFixed(2)}%</div>
+            <div className="text-[11px] text-ink-3">Overall uptime</div>
           </div>
         </div>
 
         {/* Public Monitors */}
-        <GlassPanel strong className="mt-6 overflow-hidden">
-          <div className="border-b border-slate-200/70 px-5 py-3.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Services ({data.monitors.length})
-            </h3>
-          </div>
+        <div className="mt-6">
+          <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-3">
+            Services ({data.monitors.length})
+          </h3>
 
           {data.monitors.length === 0 ? (
-            <div className="px-5 py-10 text-center text-xs text-slate-500">
+            <GlassPanel className="px-5 py-10 text-center text-xs text-ink-3">
               No public services have been published yet.
-            </div>
+            </GlassPanel>
           ) : (
-            <div className="divide-y divide-slate-200/60">
+            <div className="space-y-3">
               {data.monitors.map((m) => (
-                <div key={m.id} className="px-5 py-4">
+                <GlassPanel key={m.id} className="rounded-2xl px-4 py-4">
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-slate-900">{m.name}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-ink">{m.name}</span>
                       <StatusPill status={m.lastStatus} isPaused={m.isPaused} compact />
+                      <SslBadge daysRemaining={m.sslDaysRemaining} issuer={m.sslIssuer} />
                     </div>
-                    <div className="flex items-center gap-3 font-mono text-xs tabular-nums text-slate-600">
+                    <div className="flex items-center gap-3 font-mono text-xs tabular-nums text-ink-2">
                       <span>{m.lastLatencyMs !== null ? `${m.lastLatencyMs}ms` : '—'}</span>
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-semibold text-ink">
                         {m.uptimePercentage.toFixed(2)}%
                       </span>
                     </div>
                   </div>
                   <UptimeStrip checks={m.recentChecks} slots={30} heightClass="h-6" />
-                </div>
+                </GlassPanel>
               ))}
             </div>
           )}
-        </GlassPanel>
+        </div>
 
         {/* Recent Incidents */}
-        <GlassPanel className="mt-6 p-5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+        <GlassPanel className="mt-6 rounded-2xl p-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-3">
             Recent Incidents
           </h3>
           {data.incidents.length === 0 ? (
-            <p className="mt-3 text-xs text-slate-500">No recent incidents reported.</p>
+            <p className="mt-3 text-xs text-ink-3">No recent incidents reported.</p>
           ) : (
-            <div className="mt-3 divide-y divide-slate-200/60">
+            <div className="mt-3 divide-y divide-white/10">
               {data.incidents.map((inc) => (
                 <div key={inc.id} className="py-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-900">
+                    <span className="text-xs font-semibold text-ink">
                       {inc.monitorName || 'Endpoint'} —{' '}
-                      <span className={inc.resolvedAt ? 'text-emerald-700' : 'text-rose-600'}>
+                      <span className={inc.resolvedAt ? 'text-emerald-400' : 'text-rose-400'}>
                         {inc.resolvedAt ? 'Resolved' : 'Investigating'}
                       </span>
                     </span>
-                    <span className="font-mono text-[11px] text-slate-400">
+                    <span className="font-mono text-[11px] text-ink-3">
                       {new Date(inc.startedAt).toLocaleString()}
                     </span>
                   </div>
-                  <p className="mt-1 font-mono text-xs text-slate-600">{inc.cause}</p>
+                  <p className="mt-1 font-mono text-xs text-ink-2">{inc.cause}</p>
                 </div>
               ))}
             </div>

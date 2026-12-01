@@ -31,8 +31,7 @@ export function DemoLoginButton({
     }
   }
 
-  const base =
-    variant === 'primary' ? 'ios-btn-primary' : 'glass-pill text-slate-800';
+  const base = variant === 'primary' ? 'ios-btn-primary' : 'glass-pill';
 
   return (
     <button

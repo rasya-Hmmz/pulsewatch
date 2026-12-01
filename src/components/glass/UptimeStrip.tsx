@@ -29,12 +29,12 @@ export function UptimeStrip({ checks, slots = 30, heightClass = 'h-7' }: UptimeS
       <div className={`flex items-center gap-[3px] ${heightClass}`}>
         {padded.map((check, idx) => {
           const colorClass = !check
-            ? 'bg-slate-200/80'
+            ? 'bg-[var(--strip-empty)]'
             : check.status === 'UP'
-              ? 'bg-emerald-500/85 hover:bg-emerald-500'
+              ? 'bg-emerald-400/85 hover:bg-emerald-400'
               : check.status === 'DEGRADED'
-                ? 'bg-amber-400/90 hover:bg-amber-500'
-                : 'bg-rose-500/90 hover:bg-rose-600';
+                ? 'bg-amber-400/90 hover:bg-amber-400'
+                : 'bg-rose-500/90 hover:bg-rose-400';
 
           return (
             <button

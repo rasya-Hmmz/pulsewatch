@@ -82,18 +82,16 @@ export function AlertSettingsModal({ onClose }: AlertSettingsModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 p-4 backdrop-blur-sm">
-      <div className="glass-panel-strong w-full max-w-lg rounded-[26px] p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-md">
+      <div className="glass-panel-strong w-full max-w-lg rounded-[28px] p-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+            <span className="glass-pill flex h-9 w-9 items-center justify-center rounded-xl">
               <Bell className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="text-lg font-semibold tracking-tight text-slate-900">
-                Webhook Alerts
-              </h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-lg font-semibold tracking-tight text-ink">Webhook Alerts</h2>
+              <p className="text-xs text-ink-3">
                 Receive instant notifications on Discord, Slack, or any JSON webhook.
               </p>
             </div>
@@ -102,14 +100,14 @@ export function AlertSettingsModal({ onClose }: AlertSettingsModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close alert settings"
-            className="glass-pill flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:text-slate-900"
+            className="glass-pill flex h-8 w-8 items-center justify-center rounded-full"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-10 text-xs text-slate-500">
+          <div className="flex items-center justify-center py-10 text-xs text-ink-3">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             Loading alert settings...
           </div>
@@ -117,7 +115,7 @@ export function AlertSettingsModal({ onClose }: AlertSettingsModalProps) {
           <form onSubmit={handleSave} className="mt-5 space-y-4">
             <div>
               <label
-                className="mb-1.5 block text-xs font-medium text-slate-700"
+                className="mb-1.5 block text-xs font-medium text-ink-2"
                 htmlFor="webhook-url"
               >
                 Webhook URL
@@ -128,20 +126,18 @@ export function AlertSettingsModal({ onClose }: AlertSettingsModalProps) {
                 value={webhookUrl}
                 onChange={(e) => setWebhookUrl(e.target.value)}
                 placeholder="https://discord.com/api/webhooks/..."
-                className="glass-input w-full rounded-xl px-3.5 py-2.5 font-mono text-xs text-slate-900 placeholder:text-slate-400"
+                className="glass-input w-full rounded-xl px-3.5 py-2.5 font-mono text-xs"
               />
-              <p className="mt-1.5 text-[11px] text-slate-500">
+              <p className="mt-1.5 text-[11px] text-ink-3">
                 Auto-formats rich embeds for Discord, text blocks for Slack, and JSON for custom
                 endpoints.
               </p>
             </div>
 
-            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200/70 bg-white/55 px-3.5 py-2.5">
+            <label className="glass-panel flex cursor-pointer items-center justify-between rounded-xl px-3.5 py-2.5">
               <div>
-                <span className="block text-xs font-medium text-slate-800">
-                  Enable Incident Alerts
-                </span>
-                <span className="block text-[11px] text-slate-500">
+                <span className="block text-xs font-medium text-ink">Enable Incident Alerts</span>
+                <span className="block text-[11px] text-ink-3">
                   Notify automatically when a monitor goes DOWN or recovers to UP.
                 </span>
               </div>
@@ -149,18 +145,18 @@ export function AlertSettingsModal({ onClose }: AlertSettingsModalProps) {
                 type="checkbox"
                 checked={webhookEnabled}
                 onChange={(e) => setWebhookEnabled(e.target.checked)}
-                className="h-4 w-4 accent-slate-900"
+                className="h-4 w-4 accent-emerald-400"
               />
             </label>
 
             {error && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+              <div className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2.5 text-xs font-medium text-rose-400">
                 {error}
               </div>
             )}
 
             {successMsg && (
-              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-2.5 text-xs font-medium text-emerald-700">
+              <div className="flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-medium text-emerald-400">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>{successMsg}</span>
               </div>
@@ -171,7 +167,7 @@ export function AlertSettingsModal({ onClose }: AlertSettingsModalProps) {
                 type="button"
                 onClick={handleTest}
                 disabled={testing || saving}
-                className="glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium text-slate-700 hover:bg-white disabled:opacity-60"
+                className="glass-pill inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium disabled:opacity-60"
               >
                 {testing ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -185,7 +181,7 @@ export function AlertSettingsModal({ onClose }: AlertSettingsModalProps) {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="glass-pill rounded-full px-4 py-2 text-xs font-medium text-slate-600 hover:bg-white"
+                  className="glass-pill rounded-full px-4 py-2 text-xs font-medium"
                 >
                   Close
                 </button>

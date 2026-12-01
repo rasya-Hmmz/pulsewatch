@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { getMonitorDetail } from '@/lib/monitors';
-import { Navbar } from '@/components/glass/Navbar';
+import { SpatialShell } from '@/components/glass/SpatialShell';
 import { MonitorDetailClient } from '@/components/dashboard/MonitorDetailClient';
 
 export const dynamic = 'force-dynamic';
@@ -23,9 +23,8 @@ export default async function MonitorDetailPage({
   }
 
   return (
-    <div className="min-h-screen">
-      <Navbar user={user} />
+    <SpatialShell user={user}>
       <MonitorDetailClient initialData={detail} />
-    </div>
+    </SpatialShell>
   );
 }

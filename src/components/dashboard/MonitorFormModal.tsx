@@ -53,14 +53,14 @@ export function MonitorFormModal({ monitor, onClose, onSaved }: MonitorFormModal
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 p-4 backdrop-blur-sm">
-      <div className="glass-panel-strong w-full max-w-lg rounded-[26px] p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-md">
+      <div className="glass-panel-strong w-full max-w-lg rounded-[28px] p-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+            <h2 className="text-lg font-semibold tracking-tight text-ink">
               {isEdit ? 'Edit Monitor' : 'Add Monitor'}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-ink-3">
               Configure an HTTP or HTTPS endpoint to check automatically.
             </p>
           </div>
@@ -68,7 +68,7 @@ export function MonitorFormModal({ monitor, onClose, onSaved }: MonitorFormModal
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="glass-pill flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:text-slate-900"
+            className="glass-pill flex h-8 w-8 items-center justify-center rounded-full"
           >
             <X className="h-4 w-4" />
           </button>
@@ -76,7 +76,7 @@ export function MonitorFormModal({ monitor, onClose, onSaved }: MonitorFormModal
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700" htmlFor="m-name">
+            <label className="mb-1.5 block text-xs font-medium text-ink-2" htmlFor="m-name">
               Display Name
             </label>
             <input
@@ -86,12 +86,12 @@ export function MonitorFormModal({ monitor, onClose, onSaved }: MonitorFormModal
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Production API"
-              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-900"
+              className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700" htmlFor="m-url">
+            <label className="mb-1.5 block text-xs font-medium text-ink-2" htmlFor="m-url">
               Endpoint URL
             </label>
             <input
@@ -101,30 +101,30 @@ export function MonitorFormModal({ monitor, onClose, onSaved }: MonitorFormModal
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               placeholder="https://api.example.com/health"
-              className="glass-input w-full rounded-xl px-3.5 py-2.5 font-mono text-xs text-slate-900"
+              className="glass-input w-full rounded-xl px-3.5 py-2.5 font-mono text-xs"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-700" htmlFor="m-int">
+              <label className="mb-1.5 block text-xs font-medium text-ink-2" htmlFor="m-int">
                 Interval (sec)
               </label>
               <select
                 id="m-int"
                 value={intervalSeconds}
                 onChange={(e) => setIntervalSeconds(Number(e.target.value))}
-                className="glass-input w-full rounded-xl px-3 py-2.5 text-xs text-slate-900"
+                className="glass-input w-full rounded-xl px-3 py-2.5 text-xs"
               >
-                <option value={30}>30s</option>
-                <option value={60}>60s</option>
-                <option value={300}>5m</option>
-                <option value={900}>15m</option>
+                <option value={30} className="bg-slate-900 text-white">30s</option>
+                <option value={60} className="bg-slate-900 text-white">60s</option>
+                <option value={300} className="bg-slate-900 text-white">5m</option>
+                <option value={900} className="bg-slate-900 text-white">15m</option>
               </select>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-700" htmlFor="m-code">
+              <label className="mb-1.5 block text-xs font-medium text-ink-2" htmlFor="m-code">
                 Expected HTTP
               </label>
               <input
@@ -134,12 +134,12 @@ export function MonitorFormModal({ monitor, onClose, onSaved }: MonitorFormModal
                 max={599}
                 value={expectedStatus}
                 onChange={(e) => setExpectedStatus(Number(e.target.value))}
-                className="glass-input w-full rounded-xl px-3 py-2.5 font-mono text-xs text-slate-900"
+                className="glass-input w-full rounded-xl px-3 py-2.5 font-mono text-xs"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-700" htmlFor="m-deg">
+              <label className="mb-1.5 block text-xs font-medium text-ink-2" htmlFor="m-deg">
                 Degraded (ms)
               </label>
               <input
@@ -150,17 +150,17 @@ export function MonitorFormModal({ monitor, onClose, onSaved }: MonitorFormModal
                 step={100}
                 value={degradedMs}
                 onChange={(e) => setDegradedMs(Number(e.target.value))}
-                className="glass-input w-full rounded-xl px-3 py-2.5 font-mono text-xs text-slate-900"
+                className="glass-input w-full rounded-xl px-3 py-2.5 font-mono text-xs"
               />
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200/70 bg-white/55 px-3.5 py-2.5">
+          <label className="glass-panel flex cursor-pointer items-center justify-between rounded-xl px-3.5 py-2.5">
             <div>
-              <span className="block text-xs font-medium text-slate-800">
+              <span className="block text-xs font-medium text-ink">
                 Show on Public Status Page
               </span>
-              <span className="block text-[11px] text-slate-500">
+              <span className="block text-[11px] text-ink-3">
                 Include this monitor&apos;s uptime bar on your public status link.
               </span>
             </div>
@@ -168,12 +168,12 @@ export function MonitorFormModal({ monitor, onClose, onSaved }: MonitorFormModal
               type="checkbox"
               checked={isPublic}
               onChange={(e) => setIsPublic(e.target.checked)}
-              className="h-4 w-4 accent-slate-900"
+              className="h-4 w-4 accent-emerald-400"
             />
           </label>
 
           {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50/90 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+            <div className="rounded-xl border border-rose-400/35 bg-rose-500/15 px-3.5 py-2.5 text-xs font-medium text-rose-400">
               {error}
             </div>
           )}
@@ -182,7 +182,7 @@ export function MonitorFormModal({ monitor, onClose, onSaved }: MonitorFormModal
             <button
               type="button"
               onClick={onClose}
-              className="glass-pill rounded-full px-4 py-2 text-xs font-medium text-slate-700 hover:bg-white"
+              className="glass-pill rounded-full px-4 py-2 text-xs font-medium"
             >
               Cancel
             </button>
