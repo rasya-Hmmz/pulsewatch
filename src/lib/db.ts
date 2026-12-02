@@ -85,9 +85,32 @@ const ADDITIVE_COLUMNS: Array<[string, string, string]> = [
   ['monitors', 'ssl_issuer', 'TEXT'],
 ];
 
+function normalizeTursoUrl(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (trimmed.startsWith('libsql://')) {
+    return `https://${trimmed.slice('libsql://'.length)}`;
+  }
+  return trimmed;
+}
+
+async function withRetry<T>(fn: () => Promise<T>, retries = 2): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastError = err;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, 350 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastError;
+}
+
 function createTursoAdapter(url: string, authToken?: string): DbClient {
   const client: Client = createClient({
-    url,
+    url: normalizeTursoUrl(url),
     authToken,
   });
 
@@ -95,22 +118,24 @@ function createTursoAdapter(url: string, authToken?: string): DbClient {
 
   return {
     async get<T>(sql: string, args?: SqlValue[]): Promise<T | undefined> {
-      const res = await client.execute({ sql, args: toArgs(args) });
+      const res = await withRetry(() => client.execute({ sql, args: toArgs(args) }));
       const row = res.rows[0];
       return row ? (Object.fromEntries(Object.entries(row)) as unknown as T) : undefined;
     },
     async all<T>(sql: string, args?: SqlValue[]): Promise<T[]> {
-      const res = await client.execute({ sql, args: toArgs(args) });
+      const res = await withRetry(() => client.execute({ sql, args: toArgs(args) }));
       return res.rows.map((r) => Object.fromEntries(Object.entries(r)) as unknown as T);
     },
     async run(sql: string, args?: SqlValue[]): Promise<{ changes: number }> {
-      const res = await client.execute({ sql, args: toArgs(args) });
+      const res = await withRetry(() => client.execute({ sql, args: toArgs(args) }));
       return { changes: Number(res.rowsAffected ?? 0) };
     },
     async batch(statements: Array<{ sql: string; args?: SqlValue[] }>): Promise<void> {
-      await client.batch(
-        statements.map((s) => ({ sql: s.sql, args: toArgs(s.args) })),
-        'write'
+      await withRetry(() =>
+        client.batch(
+          statements.map((s) => ({ sql: s.sql, args: toArgs(s.args) })),
+          'write'
+        )
       );
     },
     close(): void {
@@ -220,6 +245,7 @@ export async function getDb(): Promise<DbClient> {
     return await globalForDb.__pulsewatchInitPromise;
   } catch (err) {
     globalForDb.__pulsewatchInitPromise = undefined;
+    globalForDb.__pulsewatchKey = undefined;
     throw err;
   }
 }
